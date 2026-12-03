@@ -1,4 +1,6 @@
+'use client'
 import { cn } from './cn'
+import { useCosmeticsOn } from './cosmetics'
 
 const PALETTE = [
   '#5b6ee8',
@@ -64,6 +66,7 @@ export function setLiveDecoration(fn: ((value: string) => React.ReactNode) | nul
 }
 
 function DecorationLayer({ value }: { value: string }) {
+  if (!useCosmeticsOn()) return null
   if (value.startsWith('u:')) {
     let frame: string | undefined
     let sticker: string | undefined

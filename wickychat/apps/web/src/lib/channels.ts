@@ -13,6 +13,9 @@ export function dmPartner(c: Channel, meId: string): UserSummary | undefined {
   return (c.participants ?? []).find((p) => p.id !== meId) ?? c.participants?.[0]
 }
 
+export const isNoteToSelf = (c: Channel, meId: string) =>
+  c.kind === 'dm' && !!c.participants?.length && c.participants.every((p) => p.id === meId)
+
 export const isDirect = (c: Channel) => c.kind === 'dm' || c.kind === 'group'
 
 /** Prefix used in composer placeholders, headers and search results. */

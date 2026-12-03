@@ -16,7 +16,7 @@ export function SiteHeader() {
         <nav className="ml-auto flex items-center gap-1 text-sm">
           <Link
             href="/login"
-            className="rounded-md bg-accent px-3 py-1.5 font-medium text-accent-fg hover:bg-accent-hover"
+            className="rounded-full bg-accent px-4 py-1.5 font-medium text-accent-fg hover:bg-accent-hover"
           >
             Log in
           </Link>

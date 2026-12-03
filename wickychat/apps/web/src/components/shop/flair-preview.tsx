@@ -2,11 +2,9 @@
 import { type SpecKind, specFromValue, typingText } from '@quid/shared'
 import { cn } from '@quid/ui'
 import { Play } from 'lucide-react'
-import { useEffect, useState } from 'react'
 import { useOrgContext } from '@/components/org-context'
 import {
   bubbleProps,
-  MessageFxLayer,
   mentionStyleProps,
   nameFxFor,
   reactionSkinProps,
@@ -14,37 +12,6 @@ import {
 } from '@/components/profile/flair'
 import { displayName } from '@/lib/format'
 import { playPack } from '@/lib/sounds'
-
-function useTick(ms: number) {
-  const [n, setN] = useState(0)
-  useEffect(() => {
-    const t = setInterval(() => setN((x) => x + 1), ms)
-    return () => clearInterval(t)
-  }, [ms])
-  return n
-}
-
-function FxDemo({ value, compact }: { value: string; compact?: boolean }) {
-  const tick = useTick(2600)
-  const spec = specFromValue('message_effect', value)
-  if (!spec) return null
-  return (
-    <div className="relative flex w-full items-center justify-center">
-      <span
-        key={tick}
-        className={cn(
-          'relative rounded-lg bg-bg-muted px-2.5 py-1 text-[13px]',
-          `q-mfx-${spec.motion}`,
-          compact && 'text-[11px]',
-        )}
-        style={spec.color ? ({ '--mfx-c': spec.color } as React.CSSProperties) : undefined}
-      >
-        we won!!
-        <MessageFxLayer key={tick} spec={spec} seed={tick + 3} />
-      </span>
-    </div>
-  )
-}
 
 export function FlairPreview({
   kind,
@@ -69,7 +36,6 @@ export function FlairPreview({
       </span>
     )
   }
-  if (kind === 'message_effect') return <FxDemo value={value} compact={compact} />
   if (kind === 'typing') {
     const spec = specFromValue('typing', value)
     return spec ? (

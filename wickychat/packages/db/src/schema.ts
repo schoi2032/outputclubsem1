@@ -2040,3 +2040,125 @@ export const artistFollows = pgTable(
     index('artist_follows_artist_idx').on(t.artistId),
   ],
 )
+
+export const noteAssignments = pgTable(
+  'note_assignments',
+  {
+    id: pk(),
+    orgId: orgRef(),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    title: text('title').notNull(),
+    icon: text('icon').notNull().default('pen-to-square'),
+    bodyJson: jsonb('body_json').notNull(),
+    channelId: uuid('channel_id').references(() => channels.id, { onDelete: 'set null' }),
+    dueAt: ts('due_at'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('note_assignments_creator_idx').on(t.orgId, t.createdBy)],
+)
+
+export const notes = pgTable(
+  'notes',
+  {
+    id: pk(),
+    orgId: orgRef(),
+    ownerId: uuid('owner_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    assignmentId: uuid('assignment_id').references(() => noteAssignments.id, {
+      onDelete: 'cascade',
+    }),
+    title: text('title').notNull().default(''),
+    icon: text('icon').notNull().default('file-lines'),
+    bodyJson: jsonb('body_json').notNull(),
+    bodyText: text('body_text').notNull().default(''),
+    version: integer('version').notNull().default(1),
+    turnedInAt: ts('turned_in_at'),
+    grade: text('grade'),
+    feedback: text('feedback'),
+    gradedBy: uuid('graded_by').references(() => users.id, { onDelete: 'set null' }),
+    gradedAt: ts('graded_at'),
+    createdAt: createdAt(),
+    updatedAt: ts('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    index('notes_owner_idx').on(t.orgId, t.ownerId),
+    uniqueIndex('notes_assignment_owner_uq').on(t.assignmentId, t.ownerId),
+  ],
+)
+
+export const forumCategories = pgTable(
+  'forum_categories',
+  {
+    id: pk(),
+    orgId: orgRef(),
+    name: text('name').notNull(),
+    emoji: text('emoji').notNull().default('comments'),
+    description: text('description').notNull().default(''),
+    position: integer('position').notNull().default(0),
+    teachersOnly: boolean('teachers_only').notNull().default(false),
+    createdAt: createdAt(),
+  },
+  (t) => [index('forum_categories_org_idx').on(t.orgId)],
+)
+
+export const forumPosts = pgTable(
+  'forum_posts',
+  {
+    id: pk(),
+    orgId: orgRef(),
+    categoryId: uuid('category_id')
+      .notNull()
+      .references(() => forumCategories.id, { onDelete: 'cascade' }),
+    authorId: uuid('author_id').references(() => users.id, { onDelete: 'set null' }),
+    title: text('title').notNull(),
+    bodyJson: jsonb('body_json').notNull(),
+    bodyText: text('body_text').notNull().default(''),
+    score: integer('score').notNull().default(0),
+    commentCount: integer('comment_count').notNull().default(0),
+    pinned: boolean('pinned').notNull().default(false),
+    locked: boolean('locked').notNull().default(false),
+    bestCommentId: uuid('best_comment_id'),
+    lastActivityAt: ts('last_activity_at').notNull().defaultNow(),
+    createdAt: createdAt(),
+    editedAt: ts('edited_at'),
+    deletedAt: ts('deleted_at'),
+  },
+  (t) => [
+    index('forum_posts_org_idx').on(t.orgId, t.lastActivityAt),
+    index('forum_posts_category_idx').on(t.categoryId),
+  ],
+)
+
+export const forumComments = pgTable(
+  'forum_comments',
+  {
+    id: pk(),
+    orgId: orgRef(),
+    postId: uuid('post_id')
+      .notNull()
+      .references(() => forumPosts.id, { onDelete: 'cascade' }),
+    parentId: uuid('parent_id'),
+    authorId: uuid('author_id').references(() => users.id, { onDelete: 'set null' }),
+    body: text('body').notNull(),
+    score: integer('score').notNull().default(0),
+    createdAt: createdAt(),
+    editedAt: ts('edited_at'),
+    deletedAt: ts('deleted_at'),
+  },
+  (t) => [index('forum_comments_post_idx').on(t.postId)],
+)
+
+export const forumVotes = pgTable(
+  'forum_votes',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    targetId: uuid('target_id').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.targetId] })],
+)

@@ -1,4 +1,6 @@
 'use client'
+import { faBrain, faSquarePollVertical } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 /**
  * WickyChat: polls and quizzes in chat. PollCard shows under the message; PollButton opens
  * the dialog to make one.
@@ -53,13 +55,10 @@ export function PollCard({ pollId }: { pollId: string }) {
       const next = await post<Poll>(`${api}/polls/${pollId}/vote`, { optionIds: ids })
       qc.setQueryData(key, next)
       setPicked(null)
-      if (!answered && next.reward > 0) {
-        if (!isQuiz) toast.success(`+${next.reward} Wicky Coins for voting 🪙`)
-        else if (next.correctOptionId === ids[0])
-          toast.success(`Correct! +${next.reward} Wicky Coins 🧠`)
+      if (!answered && isQuiz) {
+        if (next.correctOptionId === ids[0]) toast.success('Correct!')
         else toast.info('Not quite. The right answer is highlighted.')
       }
-      void qc.invalidateQueries({ queryKey: ['wallet'] })
     } catch (e) {
       toast.error(errorMessage(e))
     } finally {
@@ -84,10 +83,10 @@ export function PollCard({ pollId }: { pollId: string }) {
   return (
     <div className="mt-2 max-w-md rounded-lg border border-border bg-bg-subtle p-3">
       <p className="mb-0.5 text-2xs font-semibold text-fg-subtle uppercase">
-        {isQuiz ? '🧠 Quiz' : '📊 Poll'}
+        <FontAwesomeIcon icon={isQuiz ? faBrain : faSquarePollVertical} className="mr-1" />
+        {isQuiz ? 'Quiz' : 'Poll'}
         {p.multiple && ' · pick any'}
         {p.anonymous && ' · anonymous'}
-        {p.reward > 0 && ` · 🪙 ${p.reward} ${isQuiz ? 'for the right answer' : 'for voting'}`}
       </p>
       <p className="mb-2 text-[14px] font-semibold">{p.question}</p>
       <ul className="flex flex-col gap-1.5">
@@ -278,7 +277,11 @@ export function PollButton({ channel }: { channel: Channel }) {
                       kind === k ? 'bg-accent text-accent-fg' : 'text-fg-muted hover:bg-bg-muted',
                     )}
                   >
-                    {k === 'poll' ? '📊 Poll' : '🧠 Quiz'}
+                    <FontAwesomeIcon
+                      icon={k === 'poll' ? faSquarePollVertical : faBrain}
+                      className="mr-1.5 text-[12px]"
+                    />
+                    {k === 'poll' ? 'Poll' : 'Quiz'}
                   </button>
                 ))}
               </div>

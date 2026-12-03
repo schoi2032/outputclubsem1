@@ -1,6 +1,7 @@
 export * from './avatar'
 export * from './button'
 export * from './cn'
+export * from './cosmetics'
 export * from './input'
 export * from './logo'
 export * from './mascot'

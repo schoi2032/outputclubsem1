@@ -75,7 +75,7 @@ export function ShelfBlock({ userId, name }: { userId: string; name: string }) {
       })
       qc.setQueryData(['wallet'], w)
       void qc.invalidateQueries({ queryKey: ['shelf', userId] })
-      toast.success(`Sent ${catalog.get(itemId)?.name ?? 'it'} to ${name} 🎁`)
+      toast.success(`Sent ${catalog.get(itemId)?.name ?? 'it'} to ${name}`)
     } catch (e) {
       toast.error(errorMessage(e))
     } finally {
@@ -119,7 +119,7 @@ export function ShelfBlock({ userId, name }: { userId: string; name: string }) {
           <ul className="flex flex-col gap-1">
             {wants.slice(0, 6).map((id) => {
               const it = catalog.get(id)!
-              const canGift = !mine && it.visibility !== 'private' && it.live
+              const canGift = !mine && it.visibility !== 'private' && it.rarity === 'community'
               return (
                 <li
                   key={id}
@@ -133,11 +133,9 @@ export function ShelfBlock({ userId, name }: { userId: string; name: string }) {
                       loading={busy === id}
                       onClick={() => gift(id)}
                     >
-                      <Gift /> 🪙 {it.price}
+                      <Gift /> Gift
                     </Button>
-                  ) : (
-                    <span className="text-2xs text-fg-subtle tabular-nums">🪙 {it.price}</span>
-                  )}
+                  ) : null}
                 </li>
               )
             })}

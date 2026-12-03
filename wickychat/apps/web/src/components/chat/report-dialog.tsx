@@ -39,7 +39,7 @@ export function ReportDialog({
     setBusy(true)
     try {
       await post(`${api}/messages/${message.id}/report`, { reason, note })
-      toast.success('Reported. A teacher will take a look. Thanks for speaking up 💛')
+      toast.success('Reported. A teacher will take a look. Thanks for speaking up')
       setNote('')
       onClose()
     } catch (e) {

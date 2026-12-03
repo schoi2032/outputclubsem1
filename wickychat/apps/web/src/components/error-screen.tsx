@@ -12,7 +12,7 @@ export function ErrorScreen({
   title: string
   description: string
   /** Shown in a hand-drawn bubble in place of the WickyChat mark. */
-  emoji?: string
+  emoji?: React.ReactNode
   /** A custom drawing (e.g. a mascot); takes the place of `emoji`. */
   illustration?: React.ReactNode
   onRetry?: () => void

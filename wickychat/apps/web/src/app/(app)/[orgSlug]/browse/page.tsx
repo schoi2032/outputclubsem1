@@ -1,4 +1,6 @@
 'use client'
+import { faBoxArchive, faCompass, faDoorOpen } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { type Channel, can } from '@quid/shared'
 import {
   Button,
@@ -48,7 +50,7 @@ export default function BrowsePage() {
     return (
       <EmptyState
         className="h-full"
-        emoji="🚪"
+        emoji={<FontAwesomeIcon icon={faDoorOpen} />}
         title="Guests can’t browse channels"
         description="Ask a member to add you to the channels you need."
       />
@@ -95,7 +97,7 @@ export default function BrowsePage() {
             </div>
           ) : !list.data?.length ? (
             <EmptyState
-              emoji={archived ? '🗄️' : '🧭'}
+              emoji={<FontAwesomeIcon icon={archived ? faBoxArchive : faCompass} />}
               title={archived ? 'No archived channels' : 'No channels found'}
               description={archived ? undefined : 'Create one to get the conversation started.'}
             />

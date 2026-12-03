@@ -1,18 +1,11 @@
 import { z } from 'zod'
 
-export type FlairKind =
-  | 'name_effect'
-  | 'message_effect'
-  | 'typing'
-  | 'reaction_skin'
-  | 'mention_style'
-  | 'sound_pack'
+export type FlairKind = 'name_effect' | 'typing' | 'reaction_skin' | 'mention_style' | 'sound_pack'
 
 export type SpecKind = FlairKind | 'bubble'
 
 export const FLAIR_KINDS: FlairKind[] = [
   'name_effect',
-  'message_effect',
   'typing',
   'reaction_skin',
   'mention_style',
@@ -22,7 +15,6 @@ export const FLAIR_KINDS: FlairKind[] = [
 export const FLAIR_LABEL: Record<SpecKind, { one: string; many: string; emoji: string }> = {
   bubble: { one: 'Chat bubble', many: 'Chat bubbles', emoji: '💬' },
   name_effect: { one: 'Name effect', many: 'Name effects', emoji: '🌈' },
-  message_effect: { one: 'Message effect', many: 'Message effects', emoji: '🎉' },
   typing: { one: 'Typing indicator', many: 'Typing indicators', emoji: '✏️' },
   reaction_skin: { one: 'Reaction skin', many: 'Reaction skins', emoji: '👍' },
   mention_style: { one: 'Mention style', many: 'Mention styles', emoji: '@' },
@@ -56,15 +48,6 @@ export const NAME_ANIMS = [
   'glitch',
   'fire',
 ] as const
-export const MESSAGE_MOTIONS = [
-  'burst',
-  'rain',
-  'float',
-  'confetti',
-  'shake',
-  'pop',
-  'glow',
-] as const
 export const TYPING_ANIMS = ['bounce', 'wave', 'pulse', 'spin', 'blink'] as const
 export const TYPING_FONTS = [
   'rounded',
@@ -91,11 +74,6 @@ export const SPEC_SCHEMAS = {
     colors: z.array(hex).min(1).max(4),
     anim: z.enum(NAME_ANIMS),
     speed: z.number().min(0.5).max(3).default(1),
-  }),
-  message_effect: z.object({
-    motion: z.enum(MESSAGE_MOTIONS),
-    particles: z.array(glyph).max(4).default([]),
-    color: hex.optional(),
   }),
   typing: z.object({
     glyphs: z.array(glyph).min(1).max(3),
@@ -140,7 +118,6 @@ export const SPEC_SCHEMAS = {
 }
 
 export type NameEffectSpec = z.infer<typeof SPEC_SCHEMAS.name_effect>
-export type MessageEffectSpec = z.infer<typeof SPEC_SCHEMAS.message_effect>
 export type TypingSpec = z.infer<typeof SPEC_SCHEMAS.typing>
 export type ReactionSkinSpec = z.infer<typeof SPEC_SCHEMAS.reaction_skin>
 export type MentionStyleSpec = z.infer<typeof SPEC_SCHEMAS.mention_style>
@@ -201,25 +178,6 @@ const ne = (
   price,
   event,
   spec: { colors, anim, speed: 1 },
-})
-
-const mf = (
-  id: string,
-  name: string,
-  description: string,
-  price: number,
-  motion: MessageEffectSpec['motion'],
-  particles: string[],
-  color?: string,
-  event?: string,
-): FlairItem => ({
-  id,
-  kind: 'message_effect',
-  name,
-  description,
-  price,
-  event,
-  spec: { motion, particles, ...(color && { color }) },
 })
 
 const ty = (
@@ -317,33 +275,6 @@ export const FLAIR: FlairItem[] = [
     170,
     ['#ff7a00', '#8b5cf6'],
     'wave',
-    'halloween',
-  ),
-
-  mf('mf-confetti', 'Confetti Pop', 'Party poppers when your message lands', 160, 'burst', [
-    '🎉',
-    '🎊',
-    '✨',
-  ]),
-  mf('mf-sparkle', 'Sparkles', 'A little burst of sparkles', 120, 'burst', ['✨', '⭐']),
-  mf('mf-hearts', 'Floating Hearts', 'Hearts drift up', 140, 'float', ['💖', '💕', '💗']),
-  mf('mf-fire', 'Hot Take', 'Flames rise off your message', 150, 'float', ['🔥']),
-  mf('mf-snow', 'Snowfall', 'Snow falls over it', 130, 'rain', ['❄️']),
-  mf('mf-money', 'Make It Rain', 'Coins and cash fall down', 200, 'rain', ['💸', '🪙']),
-  mf('mf-stars', 'Shooting Stars', 'Stars burst out', 170, 'burst', ['🌟', '💫']),
-  mf('mf-rocket', 'Lift Off', 'Rockets blast up', 190, 'float', ['🚀', '☁️']),
-  mf('mf-party', 'Paper Confetti', 'Coloured paper everywhere', 220, 'confetti', []),
-  mf('mf-shake', 'Shake', 'Your message wobbles in', 110, 'shake', []),
-  mf('mf-pop', 'Pop In', 'Your message bounces in', 100, 'pop', []),
-  mf('mf-glow', 'Glow Up', 'A purple glow flashes', 130, 'glow', [], '#8052ff'),
-  mf(
-    'mf-pumpkin',
-    'Boo!',
-    'Pumpkins and ghosts float up',
-    160,
-    'float',
-    ['🎃', '👻'],
-    undefined,
     'halloween',
   ),
 

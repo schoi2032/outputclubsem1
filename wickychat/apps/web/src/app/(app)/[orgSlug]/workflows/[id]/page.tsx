@@ -1,4 +1,6 @@
 'use client'
+import { faCircleQuestion } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { EmptyState, Skeleton } from '@quid/ui'
 import { Zap } from 'lucide-react'
 import { useParams } from 'next/navigation'
@@ -18,7 +20,7 @@ export default function EditWorkflowPage() {
           <Skeleton className="m-8 h-96" />
         ) : !w?.canEdit ? (
           <EmptyState
-            emoji="🤷"
+            emoji={<FontAwesomeIcon icon={faCircleQuestion} />}
             title="This workflow isn’t here"
             description="It may have been deleted, or only its creator can edit it."
           />

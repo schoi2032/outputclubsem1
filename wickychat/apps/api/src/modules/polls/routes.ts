@@ -1,6 +1,6 @@
 /**
  * WickyChat: polls and quizzes posted in channels. Anyone can make a poll; teachers can make
- * quizzes and give coins for taking part (polls) or for the right answer (quizzes).
+ * quizzes.
  */
 import { messages, polls, pollVotes, users } from '@quid/db'
 import { censorText, POLL_REWARD_MAX, type Poll, topics, type UserSummary } from '@quid/shared'
@@ -11,7 +11,6 @@ import type { AppContext } from '../../core/context'
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors'
 import { type App, orgIdParams } from '../../core/http'
 import { requireChannel } from '../channels/service'
-import { changeCoins } from '../coins/service'
 import { createMessage, serializeMessage } from '../messages/service'
 import { toUserSummary, userCols } from '../users/serialize'
 
@@ -98,7 +97,6 @@ export async function pollRoutes(app: App, ctx: AppContext) {
       const b = req.body
       const teacher = isTeacher(scope)
       if (b.kind === 'quiz' && !teacher) throw forbidden('Only teachers can make quizzes.')
-      if (b.reward > 0 && !teacher) throw forbidden('Only teachers can give coins for polls.')
       if (b.kind === 'quiz' && (b.correctIndex === undefined || b.correctIndex >= b.options.length))
         throw badRequest('Pick the right answer for the quiz.')
       const question = censorText(b.question).text
@@ -130,7 +128,7 @@ export async function pollRoutes(app: App, ctx: AppContext) {
           correctOptionId: b.kind === 'quiz' ? `o${b.correctIndex}` : null,
           multiple: b.kind === 'quiz' ? false : b.multiple,
           anonymous: b.anonymous,
-          reward: b.reward,
+          reward: 0,
           closesAt: b.closesInMinutes ? new Date(Date.now() + b.closesInMinutes * 60_000) : null,
         })
         .returning()
@@ -182,12 +180,6 @@ export async function pollRoutes(app: App, ctx: AppContext) {
           await tx
             .insert(pollVotes)
             .values(picked.map((optionId) => ({ pollId: p.id, userId: scope.userId, optionId })))
-        // Coins only for the first answer.
-        if (!before.length && picked.length && p.reward > 0) {
-          if (p.kind === 'poll') await changeCoins(tx, scope.userId, p.reward, 'poll', p.id)
-          else if (picked[0] === p.correctOptionId)
-            await changeCoins(tx, scope.userId, p.reward, 'quiz', p.id)
-        }
       })
       return loadPoll(ctx, scope, p)
     },

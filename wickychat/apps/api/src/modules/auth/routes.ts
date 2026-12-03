@@ -141,7 +141,6 @@ export async function loadMe(
       namePlate: u.namePlate,
       chatBubble: u.chatBubble,
       nameEffect: u.nameEffect,
-      messageEffect: u.messageEffect,
       typingStyle: u.typingStyle,
       reactionSkin: u.reactionSkin,
       mentionStyle: u.mentionStyle,
@@ -267,7 +266,9 @@ export async function authRoutes(app: App, ctx: AppContext) {
         throw unauthorized(GENERIC_LOGIN_ERROR)
       }
       if (!(await verify(u.passwordHash, password))) throw unauthorized(GENERIC_LOGIN_ERROR)
-      if (!u.emailVerifiedAt) {
+      if (!u.emailVerifiedAt && ctx.config.SKIP_EMAIL_VERIFICATION) {
+        await ctx.db.update(users).set({ emailVerifiedAt: new Date() }).where(eq(users.id, u.id))
+      } else if (!u.emailVerifiedAt) {
         return reply.code(403).send({
           error: {
             code: 'email_unverified',

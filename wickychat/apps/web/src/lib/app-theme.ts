@@ -4,14 +4,24 @@
  * pre-paint script in app/layout.tsx can put it on before the first frame (no flash).
  */
 import type { Me } from '@quid/shared'
+import { cosmeticsOn, onCosmeticsChange } from '@quid/ui'
 import { applyPreferences, getPreferences } from './preferences'
 
 export const THEME_CACHE_KEY = 'wicky-theme'
 
 type Theme = Pick<NonNullable<Me['appTheme']>, 'css' | 'dark'> | null
 
-export function applyAppTheme(theme: Theme, opts: { cache?: boolean } = {}) {
+let wanted: Theme = null
+let hooked = false
+
+export function applyAppTheme(given: Theme, opts: { cache?: boolean } = {}) {
   if (typeof document === 'undefined') return
+  wanted = given
+  if (!hooked) {
+    hooked = true
+    onCosmeticsChange(() => applyAppTheme(wanted))
+  }
+  const theme = cosmeticsOn() ? given : null
   const root = document.documentElement
   let tag = document.getElementById('wicky-theme') as HTMLStyleElement | null
   if (theme) {

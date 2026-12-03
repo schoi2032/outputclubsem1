@@ -1,11 +1,12 @@
 'use client'
 import { buildLiveDoc, type ItemKind, liveImageIds } from '@quid/shared'
-import { cn } from '@quid/ui'
+import { cn, useCosmeticsOn } from '@quid/ui'
 import { useEffect, useRef, useState } from 'react'
 import { useLiveCode } from '@/lib/flair-css'
+import { watchOnScreen } from '@/lib/on-screen'
 
 export const LIVE_KEY = 'wicky-live'
-const MAX_RUNNING = 16
+const MAX_RUNNING = 10
 let running = 0
 const images = new Map<string, Promise<string>>()
 
@@ -103,8 +104,9 @@ export function LiveLayer({
   pad?: number
   className?: string
 }) {
-  const fetched = useLiveCode(kind, given === undefined ? value : null)
-  const code = given === undefined ? fetched : given
+  const on = useCosmeticsOn()
+  const fetched = useLiveCode(kind, given === undefined && on ? value : null)
+  const code = on ? (given === undefined ? fetched : given) : null
   const ref = useRef<HTMLSpanElement>(null)
   const [visible, setVisible] = useState(false)
   const [slot, setSlot] = useState(false)
@@ -112,11 +114,7 @@ export function LiveLayer({
   useEffect(() => {
     const el = ref.current
     if (!el || !code) return
-    const io = new IntersectionObserver(([e]) => setVisible(!!e?.isIntersecting), {
-      rootMargin: '120px',
-    })
-    io.observe(el)
-    return () => io.disconnect()
+    return watchOnScreen(el, setVisible)
   }, [code])
 
   useEffect(() => {

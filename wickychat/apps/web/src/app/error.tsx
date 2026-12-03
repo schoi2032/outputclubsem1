@@ -1,4 +1,6 @@
 'use client'
+import { faFaceFlushed } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button } from '@quid/ui'
 import Link from 'next/link'
 import { useEffect } from 'react'
@@ -18,7 +20,7 @@ export default function ErrorPage({
   return (
     <main className="h-dvh">
       <ErrorScreen
-        emoji="🙈"
+        emoji={<FontAwesomeIcon icon={faFaceFlushed} />}
         title="Oops, something broke"
         description="That’s on us, not you. Give it another try, and if it keeps happening, let us know."
         onRetry={retry}

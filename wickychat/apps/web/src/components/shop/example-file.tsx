@@ -1,4 +1,6 @@
 'use client'
+import { faLightbulb } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button, toast } from '@quid/ui'
 import { Download, Sparkles } from 'lucide-react'
 import { useState } from 'react'
@@ -24,7 +26,10 @@ export function ExampleBox({
   const [busy, setBusy] = useState(false)
   return (
     <div className="rounded-lg border border-dashed border-[#8052ff]/50 bg-[#8052ff]/5 p-3 text-[13px]">
-      <p className="font-semibold">💡 {title}</p>
+      <p className="font-semibold">
+        <FontAwesomeIcon icon={faLightbulb} className="mr-1.5 text-warning" />
+        {title}
+      </p>
       <ul className="mt-1 list-disc pl-5 text-xs text-fg-muted">
         {tips.map((t) => (
           <li key={t}>{t}</li>

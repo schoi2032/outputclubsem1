@@ -1,4 +1,6 @@
 'use client'
+import { faAppleWhole, faCalendarDays, faClock } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { OfficeHour, OfficeHourBooking, OfficeHourSlot, OfficeHourTeacher } from '@quid/shared'
 import {
   Avatar,
@@ -120,7 +122,7 @@ function BookTab() {
   if (!list.length)
     return (
       <EmptyState
-        emoji="🕒"
+        emoji={<FontAwesomeIcon icon={faClock} />}
         title="No office hours yet"
         description="When a teacher sets up there office hours they show up here and you can book a time."
       />
@@ -327,7 +329,7 @@ function BookingsTab({ list, loading }: { list?: OfficeHourBooking[]; loading: b
   if (!upcoming.length && !past.length)
     return (
       <EmptyState
-        emoji="📅"
+        emoji={<FontAwesomeIcon icon={faCalendarDays} />}
         title="No bookings"
         description="Book a time with a teacher and it'll show up here and on your calendar."
       />
@@ -443,7 +445,7 @@ function HoursTab() {
       </div>
       {!list.length ? (
         <EmptyState
-          emoji="🍎"
+          emoji={<FontAwesomeIcon icon={faAppleWhole} />}
           title="You havent set any office hours"
           description="Add a weekly time, like Tuesdays after school, and students can book a slot in it."
         />

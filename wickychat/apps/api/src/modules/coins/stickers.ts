@@ -12,7 +12,6 @@ import {
   users,
 } from '@quid/db'
 import {
-  CREATOR_SHARE,
   censorText,
   STICKER_PACK,
   STICKER_PACKS,
@@ -29,9 +28,7 @@ import { type App, orgIdParams, orgParams } from '../../core/http'
 import { requireChannel } from '../channels/service'
 import { createMessage, serializeMessage } from '../messages/service'
 import { avatarUrl } from '../users/serialize'
-import { checkPerson } from './crates'
-import { loadWallet } from './routes'
-import { changeCoins } from './service'
+import { checkPerson, loadWallet } from './routes'
 import { canUseSticker, resolveStickers } from './sticker-lookup'
 
 const BUILTIN = /^b:([a-z0-9-]+)$/
@@ -225,7 +222,7 @@ export async function stickerRoutes(app: App, ctx: AppContext) {
     },
   )
 
-  /** Buys a pack for yourself, or for someone else with `giftTo`. */
+  /** Gets a pack (free) for yourself, or for someone else with `giftTo`. */
   app.post(
     '/api/orgs/:orgId/sticker-packs/:key/buy',
     {
@@ -241,13 +238,12 @@ export async function stickerRoutes(app: App, ctx: AppContext) {
       const owner = giftTo ?? scope.userId
       const { key } = req.params
       const b = BUILTIN.exec(key)
-      let price: number
       let creatorId: string | null = null
       if (b) {
         const p = stickerPackById(b[1]!)
         if (!p) throw notFound('Sticker pack')
         if (!p.price) throw conflict('Everyone already has this one!')
-        price = p.price
+        throw badRequest('Built-in sticker packs are gone. Make your own!')
       } else {
         const p = await ctx.db.query.stickerPacks.findFirst({
           where: and(
@@ -258,7 +254,6 @@ export async function stickerRoutes(app: App, ctx: AppContext) {
         })
         if (!p) throw notFound('Sticker pack')
         if (p.creatorId === owner) throw conflict('They made it, so they already have it.')
-        price = p.price
         creatorId = p.creatorId
       }
       await ctx.db.transaction(async (tx) => {
@@ -268,21 +263,11 @@ export async function stickerRoutes(app: App, ctx: AppContext) {
           .onConflictDoNothing()
           .returning()
         if (!row) throw conflict(giftTo ? 'They already have this pack.' : 'You already have it.')
-        const [u] = await tx
-          .select({ coins: users.coins })
-          .from(users)
-          .where(eq(users.id, scope.userId))
-          .for('update')
-        if (!u || u.coins < price)
-          throw badRequest(`You need ${price - (u?.coins ?? 0)} more Wicky Coins.`)
-        await changeCoins(tx, scope.userId, -price, giftTo ? 'sticker_gift' : 'sticker_pack', key)
         if (creatorId) {
           await tx
             .update(stickerPacks)
             .set({ sales: sql`${stickerPacks.sales} + 1` })
             .where(sql`${stickerPacks.id}::text = ${key}`)
-          if (creatorId !== scope.userId)
-            await changeCoins(tx, creatorId, Math.floor(price * CREATOR_SHARE), 'sticker_sale', key)
         }
       })
       return {

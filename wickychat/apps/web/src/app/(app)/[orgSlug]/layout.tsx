@@ -1,7 +1,9 @@
 'use client'
-import { Button } from '@quid/ui'
+import { faCompass } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import { Button, setCosmeticsOn } from '@quid/ui'
 import Link from 'next/link'
-import { use, useEffect } from 'react'
+import { use, useEffect, useLayoutEffect } from 'react'
 import { ErrorScreen } from '@/components/error-screen'
 import { OrgProvider } from '@/components/org-context'
 import { LiveMount } from '@/components/profile/live-mount'
@@ -19,6 +21,13 @@ export default function OrgLayout({
   const { orgSlug } = use(params)
   const me = useMe()
   const org = me.data?.orgs.find((o) => o.slug === orgSlug)
+  const cosmetics = org?.customization.cosmetics !== false
+
+  useLayoutEffect(() => {
+    setCosmeticsOn(cosmetics)
+  }, [cosmetics])
+
+  useLayoutEffect(() => () => setCosmeticsOn(true), [])
 
   useEffect(() => {
     if (!org) return
@@ -31,7 +40,7 @@ export default function OrgLayout({
   if (!org) {
     return (
       <ErrorScreen
-        emoji="🧭"
+        emoji={<FontAwesomeIcon icon={faCompass} />}
         title="We couldn’t find that organization"
         description="It doesn't exist, or you're not a member. If someone invited you, use the link in your invitation email."
         action={

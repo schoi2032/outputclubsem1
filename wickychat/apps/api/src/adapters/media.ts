@@ -38,6 +38,7 @@ class LiveKitProvider implements MediaProvider {
     private readonly url: string,
     private readonly key: string,
     private readonly secret: string,
+    private readonly publicUrl: string,
   ) {}
 
   /** The room service speaks HTTP(S) on the same host as the WebSocket URL. */
@@ -105,7 +106,7 @@ class LiveKitProvider implements MediaProvider {
       canPublishData: g.canPublishData,
       roomAdmin: g.roomAdmin,
     })
-    return { url: this.url, token: await at.toJwt() }
+    return { url: this.publicUrl, token: await at.toJwt() }
   }
 }
 
@@ -127,6 +128,7 @@ export function createMediaProvider(config: Config): MediaProvider {
       config.LIVEKIT_URL,
       config.LIVEKIT_API_KEY,
       config.LIVEKIT_API_SECRET,
+      config.LIVEKIT_PUBLIC_URL || config.LIVEKIT_URL,
     )
   }
   return new UnconfiguredProvider()

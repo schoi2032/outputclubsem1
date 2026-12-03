@@ -1,7 +1,20 @@
 'use client'
+import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
+import {
+  faAppleWhole,
+  faCircleCheck,
+  faCircleXmark,
+  faComment,
+  faHourglassHalf,
+  faLock,
+  faPaintbrush,
+  faPalette,
+  faStar,
+} from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 /**
- * WickyChat official artists: browse artists, request custom profile art (coins are held until
- * it's delivered), handle requests if you're an artist, and (teachers) approve artists.
+ * WickyChat official artists: browse artists, request custom profile art (free), handle requests
+ * if you're an artist, and (teachers) approve artists.
  */
 import {
   ARTIST,
@@ -40,19 +53,21 @@ const KIND: Record<CommissionKind, string> = {
   plate: 'Name plate',
   bubble: 'Chat bubble',
   name_effect: 'Name effect',
-  message_effect: 'Message effect',
   typing: 'Typing indicator',
   reaction_skin: 'Reaction skin',
   mention_style: 'Mention style',
   sound_pack: 'Sound pack',
   theme: 'App theme',
 }
-const STATUS: Record<Commission['status'], { label: string; className: string }> = {
-  requested: { label: '⏳ Waiting for the artist', className: 'text-warning' },
-  accepted: { label: '🎨 In progress', className: 'text-accent-text' },
-  delivered: { label: '✅ Delivered', className: 'text-success' },
-  declined: { label: '❌ Declined (coins back)', className: 'text-fg-subtle' },
-  cancelled: { label: 'Cancelled (coins back)', className: 'text-fg-subtle' },
+const STATUS: Record<
+  Commission['status'],
+  { icon: IconDefinition | null; label: string; className: string }
+> = {
+  requested: { icon: faHourglassHalf, label: 'Waiting for the artist', className: 'text-warning' },
+  accepted: { icon: faPalette, label: 'In progress', className: 'text-accent-text' },
+  delivered: { icon: faCircleCheck, label: 'Delivered', className: 'text-success' },
+  declined: { icon: faCircleXmark, label: 'Declined', className: 'text-fg-subtle' },
+  cancelled: { icon: null, label: 'Cancelled', className: 'text-fg-subtle' },
 }
 
 export function useArtists() {
@@ -64,7 +79,13 @@ export function useArtists() {
   })
 }
 
-export function ArtistsView({ wallet, preset }: { wallet: Wallet | undefined; preset?: string }) {
+export function ArtistsView({
+  preset,
+  mode = 'browse',
+}: {
+  preset?: string
+  mode?: 'browse' | 'desk'
+}) {
   const { api, org, me, base } = useOrgContext()
   const qc = useQueryClient()
   const q = useArtists()
@@ -115,11 +136,14 @@ export function ArtistsView({ wallet, preset }: { wallet: Wallet | undefined; pr
           >
             {displayName(a.user)}
           </Link>
-          <p className="text-2xs font-semibold text-[#c2410c]">🎨 Official Artist</p>
+          <p className="text-2xs font-semibold text-[#c2410c]">
+            <FontAwesomeIcon icon={faPalette} className="mr-1" />
+            Official Artist
+          </p>
           <p className="text-2xs text-fg-subtle">
             {a.followers} {a.followers === 1 ? 'follower' : 'followers'}
             {a.following && ' (you too)'} · {a.delivered} delivered ·{' '}
-            {a.open ? `from 🪙 ${a.minPrice}` : 'not taking requests'}
+            {a.open ? 'taking requests' : 'not taking requests'}
           </p>
         </div>
       </div>
@@ -166,15 +190,21 @@ export function ArtistsView({ wallet, preset }: { wallet: Wallet | undefined; pr
         <div className="flex flex-wrap items-center gap-2">
           <Avatar name={other.name} id={other.id} src={other.avatarUrl} size="xs" />
           <span className="font-semibold">{displayName(other)}</span>
-          <span className="text-fg-subtle">
-            · {KIND[c.kind]} · 🪙 {c.offer}
-          </span>
+          <span className="text-fg-subtle">· {KIND[c.kind]}</span>
           <span className="ml-auto text-2xs text-fg-subtle">{relative(c.createdAt)}</span>
         </div>
         <p className="whitespace-pre-wrap text-fg-muted">{c.description}</p>
-        {c.note && <p className="text-xs text-fg-subtle">💬 {c.note}</p>}
+        {c.note && (
+          <p className="text-xs text-fg-subtle">
+            <FontAwesomeIcon icon={faComment} className="mr-1" />
+            {c.note}
+          </p>
+        )}
         <div className="flex flex-wrap items-center gap-2">
           <span className={cn('text-xs font-medium', STATUS[c.status].className)}>
+            {STATUS[c.status].icon && (
+              <FontAwesomeIcon icon={STATUS[c.status].icon!} className="mr-1" />
+            )}
             {STATUS[c.status].label}
           </span>
           <div className="ml-auto flex gap-1.5">
@@ -214,12 +244,7 @@ export function ArtistsView({ wallet, preset }: { wallet: Wallet | undefined; pr
                 size="sm"
                 loading={busy === `cancel:${c.id}`}
                 onClick={() =>
-                  act(
-                    `cancel:${c.id}`,
-                    `commissions/${c.id}/cancel`,
-                    {},
-                    'Cancelled. Your coins are back.',
-                  )
+                  act(`cancel:${c.id}`, `commissions/${c.id}/cancel`, {}, 'Cancelled.')
                 }
               >
                 Cancel
@@ -231,38 +256,75 @@ export function ArtistsView({ wallet, preset }: { wallet: Wallet | undefined; pr
     )
   }
 
+  if (mode === 'desk')
+    return (
+      <div className="flex flex-col gap-8">
+        <section className="rounded-xl border border-border bg-gradient-to-br from-[#ff7a00]/10 to-[#8052ff]/10 p-4">
+          <p className="text-[16px] font-bold">
+            <FontAwesomeIcon icon={faPaintbrush} className="mr-1.5 text-[15px]" />
+            Artist desk
+          </p>
+          <p className="mt-1 text-[13px] text-fg-muted">
+            {approved
+              ? 'Requests people send you show up here. Accept one, make it with any of the editors, then press Deliver.'
+              : 'Become an Official Artist and people can pay you to make one of a kind cosmetics for them. Fill this in and a teacher will check it.'}
+          </p>
+        </section>
+        {approved && (
+          <section>
+            <h3 className="mb-3 text-[14px] font-semibold">Requests for you</h3>
+            {!d.received.length ? (
+              <p className="text-[13px] text-fg-subtle">No requests yet.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {d.received.map((c) => commissionRow(c, 'received'))}
+              </ul>
+            )}
+          </section>
+        )}
+        <ArtistProfile
+          mine={d.me}
+          onSave={(body) =>
+            act('me', 'artists/me', body, d.me ? 'Saved.' : 'Sent to a teacher. 🎨')
+          }
+          busy={busy === 'me'}
+        />
+        {delivering && (
+          <DeliverDialog c={delivering} onClose={() => setDelivering(null)} onDone={set} />
+        )}
+      </div>
+    )
+  const waiting = d.received.filter((c) => c.status === 'requested').length
   return (
     <div className="flex flex-col gap-8">
       <section className="rounded-xl border border-border bg-gradient-to-br from-[#ff7a00]/10 to-[#8052ff]/10 p-4">
-        <p className="text-[16px] font-bold">🎨 Official Artists</p>
+        <p className="text-[16px] font-bold">
+          <FontAwesomeIcon icon={faPalette} className="mr-1.5 text-[15px]" />
+          Official Artists
+        </p>
         <p className="mt-1 text-[13px] text-fg-muted">
           Want a one of a kind chat bubble, typing indicator, decoration, name plate or theme? Ask a
-          artist. Your offer is held (not paid) until they deliver. They get{' '}
-          {Math.round(ARTIST.share * 100)}%; if they decline, or don't deliver within{' '}
-          {ARTIST.deliverDays} days, you get it all back.
+          artist. It's free. If they don't deliver within {ARTIST.deliverDays} days, you can cancel.
         </p>
       </section>
 
       <section>
         <h3 className="mb-3 text-[14px] font-semibold">Artists</h3>
         {!d.artists.length ? (
-          <p className="text-[13px] text-fg-subtle">No official artists yet. Apply below!</p>
+          <p className="text-[13px] text-fg-subtle">
+            No official artists yet. Anyone can apply from the Artist desk in Create!
+          </p>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{d.artists.map(card)}</ul>
         )}
       </section>
 
-      {approved && (
-        <section>
-          <h3 className="mb-3 text-[14px] font-semibold">Requests for you</h3>
-          {!d.received.length ? (
-            <p className="text-[13px] text-fg-subtle">No requests yet.</p>
-          ) : (
-            <ul className="flex flex-col gap-2">
-              {d.received.map((c) => commissionRow(c, 'received'))}
-            </ul>
-          )}
-        </section>
+      {approved && waiting > 0 && (
+        <p className="rounded-lg border border-accent bg-accent-subtle p-3 text-[13px]">
+          <FontAwesomeIcon icon={faPaintbrush} className="mr-1" /> You have {waiting} new{' '}
+          {waiting === 1 ? 'request' : 'requests'}. Open the Artist desk in the Create section of
+          the Shop to see them.
+        </p>
       )}
 
       {d.sent.length > 0 && (
@@ -272,15 +334,18 @@ export function ArtistsView({ wallet, preset }: { wallet: Wallet | undefined; pr
         </section>
       )}
 
-      <ArtistProfile
-        mine={d.me}
-        onSave={(body) => act('me', 'artists/me', body, d.me ? 'Saved.' : 'Sent to a teacher. 🎨')}
-        busy={busy === 'me'}
-      />
-
+      {!d.me && (
+        <p className="text-[13px] text-fg-subtle">
+          Want to be a artist? Turn on the Create section in Settings, Preferences and apply from
+          the Artist desk there.
+        </p>
+      )}
       {teacher && d.pending.length > 0 && (
         <section>
-          <h3 className="mb-3 text-[14px] font-semibold">🍎 Artist applications</h3>
+          <h3 className="mb-3 text-[14px] font-semibold">
+            <FontAwesomeIcon icon={faAppleWhole} className="mr-1.5 text-[13px]" />
+            Artist applications
+          </h3>
           <ul className="flex flex-col gap-2">
             {d.pending.map((a) => (
               <li
@@ -316,17 +381,7 @@ export function ArtistsView({ wallet, preset }: { wallet: Wallet | undefined; pr
         </section>
       )}
 
-      {asking && (
-        <RequestDialog
-          artist={asking}
-          wallet={wallet}
-          onClose={() => setAsking(null)}
-          onDone={set}
-        />
-      )}
-      {delivering && (
-        <DeliverDialog c={delivering} onClose={() => setDelivering(null)} onDone={set} />
-      )}
+      {asking && <RequestDialog artist={asking} onClose={() => setAsking(null)} onDone={set} />}
     </div>
   )
 }
@@ -343,7 +398,7 @@ function ArtistProfile({
   const { api, org, me, base } = useOrgContext()
   const [bio, setBio] = useState(mine?.bio ?? '')
   const [open, setOpen] = useState(mine?.open ?? true)
-  const [minPrice, setMinPrice] = useState(mine?.minPrice ?? 50)
+  const minPrice = mine?.minPrice ?? ARTIST.offer.min
   const [picked, setPicked] = useState<string[] | null>(null)
   const isArtist = mine?.status === 'approved'
   const myPage = useQuery({
@@ -369,13 +424,18 @@ function ArtistProfile({
         {status === 'approved' ? 'Your artist profile' : 'Become an Official Artist'}
       </h3>
       <p className="mt-1 mb-3 text-xs text-fg-muted">
-        {status === 'pending'
-          ? '⏳ Waiting for a teacher to look at your application.'
-          : status === 'rejected'
-            ? 'Not approved last time. You can update your bio and apply again.'
-            : status === 'approved'
-              ? 'This is what people see before they send you a request.'
-              : 'Tell people what you make. A teacher approves artists. Tip: make a few cosmetics in Create first so they can see your style.'}
+        {status === 'pending' ? (
+          <>
+            <FontAwesomeIcon icon={faHourglassHalf} className="mr-1" />
+            Waiting for a teacher to look at your application.
+          </>
+        ) : status === 'rejected' ? (
+          'Not approved last time. You can update your bio and apply again.'
+        ) : status === 'approved' ? (
+          'This is what people see before they send you a request.'
+        ) : (
+          'Tell people what you make. A teacher approves artists. Tip: make a few cosmetics in Create first so they can see your style.'
+        )}
       </p>
       <Textarea
         aria-label="Artist bio"
@@ -386,18 +446,6 @@ function ArtistProfile({
         rows={3}
       />
       <div className="mt-2 flex flex-wrap items-center gap-3 text-[13px]">
-        <span className="flex items-center gap-2">
-          Requests start at 🪙
-          <Input
-            type="number"
-            aria-label="Lowest offer"
-            min={ARTIST.offer.min}
-            max={ARTIST.offer.max}
-            value={minPrice}
-            onChange={(e) => setMinPrice(Number(e.target.value) || ARTIST.offer.min)}
-            className="w-24"
-          />
-        </span>
         {status === 'approved' && (
           <label className="flex items-center gap-2">
             <input type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} />
@@ -419,7 +467,8 @@ function ArtistProfile({
         <div className="mt-4 border-t border-border pt-3">
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <p className="text-[13px] font-medium">
-              ⭐ Featured on your page ({featured.length}/4)
+              <FontAwesomeIcon icon={faStar} className="mr-1 text-[12px] text-warning" />
+              Featured on your page ({featured.length}/4)
             </p>
             <Link
               href={`${base}/artists/${me.id}`}
@@ -450,7 +499,7 @@ function ArtistProfile({
                         : 'border-border hover:bg-bg-muted',
                     )}
                   >
-                    {on ? '⭐ ' : ''}
+                    {on && <FontAwesomeIcon icon={faStar} className="mr-1 text-[11px]" />}
                     {w.name}
                   </button>
                 )
@@ -466,20 +515,17 @@ function ArtistProfile({
 
 export function RequestDialog({
   artist,
-  wallet,
   onClose,
   onDone,
 }: {
   artist: Artist
-  wallet: Wallet | undefined
   onClose: () => void
   onDone: (p: ArtistsPage) => void
 }) {
   const { api } = useOrgContext()
-  const qc = useQueryClient()
+  const _qc = useQueryClient()
   const [kind, setKind] = useState<CommissionKind>('decoration')
   const [description, setDescription] = useState('')
-  const [offer, setOffer] = useState(artist.minPrice)
   const [busy, setBusy] = useState(false)
   const send = async () => {
     setBusy(true)
@@ -489,11 +535,9 @@ export function RequestDialog({
           artistId: artist.user.id,
           kind,
           description,
-          offer,
         }),
       )
-      void qc.invalidateQueries({ queryKey: ['wallet'] })
-      toast.success(`Sent to ${displayName(artist.user)}! 🪙 ${offer} is held until it's done.`)
+      toast.success(`Sent to ${displayName(artist.user)}!`)
       onClose()
     } catch (e) {
       toast.error(errorMessage(e))
@@ -505,7 +549,7 @@ export function RequestDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         title={`Request art from ${displayName(artist.user)}`}
-        description={`Requests start at 🪙 ${artist.minPrice}. Your coins are held until they deliver.`}
+        description="Tell them what you'd like. It's free."
       >
         <div className="flex flex-col gap-3">
           <Select
@@ -527,32 +571,16 @@ export function RequestDialog({
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
-          <div className="flex items-center gap-2 text-[13px]">
-            Your offer 🪙
-            <Input
-              type="number"
-              aria-label="Offer"
-              min={artist.minPrice}
-              max={ARTIST.offer.max}
-              value={offer}
-              onChange={(e) => setOffer(Number(e.target.value) || 0)}
-              className="w-28"
-            />
-          </div>
         </div>
         <DialogFooter>
           <Button onClick={onClose}>Cancel</Button>
           <Button
             variant="primary"
             loading={busy}
-            disabled={
-              description.trim().length < 5 ||
-              offer < artist.minPrice ||
-              (wallet?.coins ?? 0) < offer
-            }
+            disabled={description.trim().length < 5}
             onClick={send}
           >
-            Send request · 🪙 {offer}
+            Send request
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -592,7 +620,7 @@ function DeliverDialog({
       )
       onDone(r.page)
       qc.setQueryData(['wallet'], r.wallet)
-      toast.success(`Delivered! +🪙 ${Math.floor(c.offer * ARTIST.share)}`)
+      toast.success('Delivered!')
       onClose()
     } catch (e) {
       toast.error(errorMessage(e))
@@ -604,7 +632,7 @@ function DeliverDialog({
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         title={`Deliver to ${displayName(c.requester)}`}
-        description={`Pick the ${KIND[c.kind].toLowerCase()} you made for them. Tip: make it 🔒 private in Create so it's only theirs.`}
+        description={`Pick the ${KIND[c.kind].toLowerCase()} you made for them. Tip: make it private in Create so it's only theirs.`}
       >
         {!ready.length ? (
           <p className="text-[13px] text-fg-muted">
@@ -630,7 +658,14 @@ function DeliverDialog({
                 />
                 <span className="font-semibold">{x.name}</span>
                 <span className="text-fg-subtle">
-                  {x.visibility === 'private' ? '🔒 private' : 'public'}
+                  {x.visibility === 'private' ? (
+                    <>
+                      <FontAwesomeIcon icon={faLock} className="mr-1 text-[11px]" />
+                      private
+                    </>
+                  ) : (
+                    'public'
+                  )}
                 </span>
               </label>
             ))}
@@ -645,7 +680,7 @@ function DeliverDialog({
         <DialogFooter>
           <Button onClick={onClose}>Cancel</Button>
           <Button variant="primary" loading={busy} disabled={!pick} onClick={send}>
-            Deliver · get 🪙 {Math.floor(c.offer * ARTIST.share)}
+            Deliver
           </Button>
         </DialogFooter>
       </DialogContent>

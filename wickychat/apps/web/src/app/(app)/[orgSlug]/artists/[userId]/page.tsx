@@ -1,17 +1,17 @@
 'use client'
+import { faPalette, faStar } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { ArtistPage, ArtistsPage, Wallet } from '@quid/shared'
 import { Avatar, Button, cn, EmptyState, Skeleton, toast } from '@quid/ui'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Heart, Palette } from 'lucide-react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useOrgContext } from '@/components/org-context'
 import { PageHeader } from '@/components/page-header'
 import { RequestDialog } from '@/components/shop/artists'
-import { useStocks } from '@/components/shop/invest'
 import {
-  BUILTIN_ITEMS,
   cosmeticItem,
   ItemPreview,
   ItemTags,
@@ -34,14 +34,8 @@ export default function ArtistProfilePage() {
     queryKey: ['wallet'],
     queryFn: ({ signal }) => get<Wallet>('/api/me/wallet', signal),
   })
-  const stocks = useStocks()
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
-
-  const price = useMemo(() => {
-    const now = new Map((stocks.data ?? []).map((s) => [s.key, s.price]))
-    return (it: ShopItem) => now.get(it.itemId) ?? it.price
-  }, [stocks.data])
 
   const d = q.data
   const owned = new Set(wallet.data?.owned ?? [])
@@ -77,7 +71,7 @@ export default function ArtistProfilePage() {
       const w = await post<Wallet>(`/api/me/shop/${encodeURIComponent(it.itemId)}/buy`, {})
       qc.setQueryData(['wallet'], w)
       void qc.invalidateQueries({ queryKey: key })
-      toast.success(`${it.name} is yours! ✨`)
+      toast.success(`${it.name} is yours!`)
     } catch (e) {
       toast.error(errorMessage(e))
     } finally {
@@ -87,7 +81,6 @@ export default function ArtistProfilePage() {
 
   const card = (it: ShopItem, big = false) => {
     const has = owned.has(it.itemId)
-    const cost = price(it)
     const soldOut = it.stock != null && (it.sales ?? 0) >= it.stock
     return (
       <li
@@ -102,7 +95,7 @@ export default function ArtistProfilePage() {
         <p className="text-2xs text-fg-subtle">{KIND_LABEL[it.kind]}</p>
         <ItemTags it={it} />
         {mine ? (
-          <p className="mt-auto pt-1 text-2xs text-fg-subtle">{it.sales ?? 0} sold</p>
+          <p className="mt-auto pt-1 text-2xs text-fg-subtle">{it.sales ?? 0} got it</p>
         ) : (
           <Button
             size="sm"
@@ -112,7 +105,7 @@ export default function ArtistProfilePage() {
             loading={busy === it.itemId}
             onClick={() => void buy(it)}
           >
-            {has ? 'Owned' : soldOut ? 'Sold out' : `🪙 ${cost}`}
+            {has ? 'Owned' : soldOut ? 'All gone' : 'Get it free'}
           </Button>
         )}
       </li>
@@ -124,7 +117,6 @@ export default function ArtistProfilePage() {
     .map((id) => works.find((w) => w.itemId === `u:${id}`))
     .filter((w): w is ShopItem => !!w)
   const rest = works.filter((w) => !featured.includes(w))
-  const official = BUILTIN_ITEMS.filter((it) => d?.official.includes(it.itemId))
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -162,7 +154,8 @@ export default function ArtistProfilePage() {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[20px] font-bold">{displayName(d.artist.user)}</p>
                 <p className="text-xs font-semibold text-[#c2410c]">
-                  🎨 Official Artist
+                  <FontAwesomeIcon icon={faPalette} className="mr-1" />
+                  Official Artist
                   {d.artist.status !== 'approved' && ' (not approved yet)'}
                 </p>
                 {d.artist.bio && (
@@ -179,7 +172,7 @@ export default function ArtistProfilePage() {
                     <b className="text-fg">{works.length}</b> in the Shop
                   </span>
                   <span>
-                    <b className="text-fg">{d.sales}</b> sold
+                    <b className="text-fg">{d.sales}</b> given out
                   </span>
                   <span>
                     <b className="text-fg">{d.artist.delivered}</b> requests delivered
@@ -198,7 +191,7 @@ export default function ArtistProfilePage() {
                   </Button>
                   <Button disabled={!d.artist.open} onClick={() => setAsking(true)}>
                     <Palette />
-                    {d.artist.open ? `Request from 🪙 ${d.artist.minPrice}` : 'Not taking requests'}
+                    {d.artist.open ? 'Request art' : 'Not taking requests'}
                   </Button>
                 </div>
               )}
@@ -214,7 +207,10 @@ export default function ArtistProfilePage() {
 
             {featured.length > 0 && (
               <section>
-                <h3 className="mb-3 text-[14px] font-semibold">⭐ Featured</h3>
+                <h3 className="mb-3 text-[14px] font-semibold">
+                  <FontAwesomeIcon icon={faStar} className="mr-1.5 text-[13px] text-warning" />
+                  Featured
+                </h3>
                 <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {featured.map((it) => card(it, true))}
                 </ul>
@@ -237,22 +233,12 @@ export default function ArtistProfilePage() {
                 </ul>
               ) : null}
             </section>
-
-            {official.length > 0 && (
-              <section>
-                <h3 className="mb-3 text-[14px] font-semibold">🏫 Made for WickyChat</h3>
-                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                  {official.map((it) => card(it))}
-                </ul>
-              </section>
-            )}
           </div>
         )}
       </div>
       {asking && d && (
         <RequestDialog
           artist={d.artist}
-          wallet={wallet.data}
           onClose={() => setAsking(false)}
           onDone={(p: ArtistsPage) => {
             qc.setQueryData(['artists', org.id], p)

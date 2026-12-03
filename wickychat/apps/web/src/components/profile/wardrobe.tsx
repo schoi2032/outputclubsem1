@@ -28,7 +28,6 @@ const TABS: { id: Filter; label: string }[] = [
   { id: 'plate', label: 'Name plates' },
   { id: 'bubble', label: 'Chat bubbles' },
   { id: 'name_effect', label: 'Name effects' },
-  { id: 'message_effect', label: 'Message effects' },
   { id: 'typing', label: 'Typing' },
   { id: 'reaction_skin', label: 'Reactions' },
   { id: 'mention_style', label: 'Mentions' },
@@ -42,7 +41,6 @@ const SLOT_LABEL: Record<ItemKind, string> = {
   plate: 'Name plate',
   bubble: 'Chat bubble',
   name_effect: 'Name effect',
-  message_effect: 'Message effect',
   typing: 'Typing indicator',
   reaction_skin: 'Reaction skin',
   mention_style: 'Mention style',
@@ -62,7 +60,7 @@ export function Wardrobe() {
   const catalog = useCatalog()
   const [filter, setFilter] = useState<Filter>('all')
   const [q, setQ] = useState('')
-  const [sort, setSort] = useState<'rarity' | 'name' | 'price'>('rarity')
+  const [sort, setSort] = useState<'rarity' | 'name'>('rarity')
   const [hover, setHover] = useState<ShopItem | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const w = wallet.data
@@ -106,9 +104,7 @@ export function Wardrobe() {
     .sort((a, b) =>
       sort === 'name'
         ? a.name.localeCompare(b.name)
-        : sort === 'price'
-          ? b.price - a.price
-          : RANK[a.rarity] - RANK[b.rarity] || a.name.localeCompare(b.name),
+        : RANK[a.rarity] - RANK[b.rarity] || a.name.localeCompare(b.name),
     )
 
   const wear = async (it: ShopItem, on: boolean) => {
@@ -124,7 +120,7 @@ export function Wardrobe() {
       qc.setQueryData(['wallet'], next)
       void qc.invalidateQueries({ queryKey: keys.me })
       void qc.invalidateQueries({ queryKey: ['members'] })
-      toast.success(on ? `Wearing ${it.name} ✨` : `Took off ${it.name}`)
+      toast.success(on ? `Wearing ${it.name}` : `Took off ${it.name}`)
     } catch (e) {
       toast.error(errorMessage(e))
     } finally {
@@ -263,7 +259,6 @@ export function Wardrobe() {
             onChange={(e) => setSort(e.target.value as typeof sort)}
           >
             <option value="rarity">Rarest first</option>
-            <option value="price">Priciest first</option>
             <option value="name">A to Z</option>
           </Select>
         </div>

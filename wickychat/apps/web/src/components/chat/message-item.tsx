@@ -19,6 +19,7 @@ import {
   MenuTrigger,
   Tooltip,
   toast,
+  useCosmeticsOn,
 } from '@quid/ui'
 import {
   AlarmClock,
@@ -38,18 +39,11 @@ import {
   Trash2,
 } from 'lucide-react'
 import { memo, useState } from 'react'
-import {
-  bubbleProps,
-  MessageFxLayer,
-  mentionStyleProps,
-  reactionSkinProps,
-  useMessageFx,
-} from '@/components/profile/flair'
+import { bubbleProps, mentionStyleProps, reactionSkinProps } from '@/components/profile/flair'
 import { LiveLayer } from '@/components/profile/live-layer'
 import { type LocalMessage, useMessageActions } from '@/lib/actions'
 import { errorMessage, post } from '@/lib/api'
 import { useEmojiMap } from '@/lib/expressions'
-import { flairCssClass } from '@/lib/flair-css'
 import { displayName, formatFull, formatTime, relative } from '@/lib/format'
 import { usePreferences } from '@/lib/preferences'
 import { reminderChoices, whenLabel } from '@/lib/productivity'
@@ -59,10 +53,8 @@ import { TaskDialog } from '../productivity/tasks'
 import { ProfilePopover } from '../profile/profile-card'
 import { StyledName } from '../profile/styled-name'
 import { Attachments } from './attachments'
-import { BountyCard } from './bounty'
 import { Composer } from './composer'
 import { EmojiValue, isEmojiOnly } from './custom-emoji'
-import { DuelCard } from './duel'
 import { EmojiPicker } from './emoji-picker'
 import { PollCard } from './poll'
 import { ReportDialog } from './report-dialog'
@@ -86,7 +78,8 @@ export interface MessageItemProps {
 function Reactions({ m, onToggle }: { m: Message; onToggle: (emoji: string) => void }) {
   const { me, org } = useOrgContext()
   const members = useMembers(org.id)
-  const skin = reactionSkinProps(m.author.reactionSkin)
+  const on = useCosmeticsOn()
+  const skin = on ? reactionSkinProps(m.author.reactionSkin) : null
   const name = (id: string) =>
     id === me.id ? 'You' : (members.data?.find((x) => x.id === id)?.name ?? 'Someone')
   if (!m.reactions.length) return null
@@ -204,15 +197,10 @@ export const MessageItem = memo(function MessageItem({
   }
   const local = m._status !== undefined
   const author = displayName(m.author)
-  const fx = useMessageFx(
-    m.clientId || m.id,
-    m.createdAt,
-    m.author.messageEffect,
-    m._status !== 'failed' && m.kind === 'user' && !m.author.isBot,
-  )
   const jumbo = prefs.jumboEmoji && isEmojiOnly(m.text, emojis)
-  const bubble = !m.author.isBot && !jumbo ? bubbleProps(m.author.chatBubble) : null
-  const mention = mentionStyleProps(m.author.mentionStyle)
+  const on = useCosmeticsOn()
+  const bubble = on && !m.author.isBot && !jumbo ? bubbleProps(m.author.chatBubble) : null
+  const mention = on ? mentionStyleProps(m.author.mentionStyle) : null
 
   if (m.kind === 'system') {
     return (
@@ -257,12 +245,9 @@ export const MessageItem = memo(function MessageItem({
         highlighted && 'bg-mention/60 hover:bg-mention/60',
         editing && 'bg-accent-subtle/40 hover:bg-accent-subtle/40',
         m._status === 'sending' && 'q-sending',
-        fx && flairCssClass('message_effect', m.author.messageEffect),
         toolbarVisible && 'bg-bg-subtle',
       )}
     >
-      {fx && <MessageFxLayer spec={fx} seed={m.id.length + m.createdAt.length} />}
-      {fx && <LiveLayer kind="message_effect" value={m.author.messageEffect} front pad={0} />}
       <div className={cn('shrink-0', compact ? 'w-8' : 'w-9')}>
         {grouped ? (
           <Tooltip content={formatFull(m.createdAt)}>
@@ -348,12 +333,10 @@ export const MessageItem = memo(function MessageItem({
               bubble?.className,
               bubble?.className && 'q-live-host',
               mention?.className,
-              fx && `q-mfx-${fx.motion}`,
             )}
             style={{
               ...bubble?.style,
               ...mention?.style,
-              ...(fx?.color && ({ '--mfx-c': fx.color } as React.CSSProperties)),
             }}
           >
             {bubble?.className && <LiveLayer kind="bubble" value={m.author.chatBubble} />}
@@ -364,13 +347,6 @@ export const MessageItem = memo(function MessageItem({
 
         <Attachments items={m.attachments} />
         {m.pollId && <PollCard pollId={m.pollId} />}
-        {m.duelId && <DuelCard duelId={m.duelId} />}
-        {m.bountyId && (
-          <BountyCard
-            bountyId={m.bountyId}
-            onOpenThread={!inThread && onOpenThread ? () => onOpenThread(m) : undefined}
-          />
-        )}
         <Reactions m={m} onToggle={(e) => void actions.toggleReaction(m, e)} />
         {seenReceipts && !local && !inThread && <SeenBy messageId={m.id} />}
         {!inThread && m.replyCount > 0 && <ThreadSummary m={m} onOpen={() => onOpenThread?.(m)} />}

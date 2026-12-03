@@ -1,4 +1,6 @@
 'use client'
+import { faChampagneGlasses } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { Notification } from '@quid/shared'
 import { Avatar, Button, cn, EmptyState, Skeleton } from '@quid/ui'
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query'
@@ -14,6 +16,7 @@ import {
   Megaphone,
   MessageSquareText,
   MessagesSquare,
+  NotebookPen,
   Palette,
   Phone,
   PhoneMissed,
@@ -48,6 +51,9 @@ function kindIcon(n: Notification) {
   if (n.kind === 'calendar') return CalendarDays
   if (n.kind === 'office_hours') return Clock
   if (n.kind === 'artist_drop') return Palette
+  if (n.kind === 'note_assigned' || n.kind === 'note_graded' || n.kind === 'note_turned_in')
+    return NotebookPen
+  if (n.kind === 'forum_reply') return MessagesSquare
   return Bell
 }
 
@@ -135,7 +141,7 @@ export default function ActivityPage() {
           </div>
         ) : items.length === 0 ? (
           <EmptyState
-            emoji="🎉"
+            emoji={<FontAwesomeIcon icon={faChampagneGlasses} />}
             title="You’re all caught up"
             description="Mentions, replies to your threads, DMs and announcements will land here. Enjoy the quiet."
           />

@@ -6,13 +6,10 @@ import { customBundles, orgMemberships, userItems, users } from '@quid/db'
 import {
   type BundleDef,
   bundleById,
-  bundleFloor,
-  CREATOR_SHARE,
   CUSTOM_BUNDLE,
   type CustomBundle,
   censorText,
   customBundleDef,
-  isEventLive,
   topics,
 } from '@quid/shared'
 import { and, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm'
@@ -22,9 +19,7 @@ import type { AppContext } from '../../core/context'
 import { badRequest, conflict, forbidden, notFound } from '../../core/errors'
 import { type App, orgIdParams, orgParams } from '../../core/http'
 import { CUSTOM_ITEM, checkContents, isItemId, outOfSeason } from './contents'
-import { checkPerson } from './crates'
-import { loadWallet, takeCopy } from './routes'
-import { changeCoins } from './service'
+import { checkPerson, loadWallet, takeCopy } from './routes'
 
 type Row = typeof customBundles.$inferSelect
 const creatorCols = { id: users.id, name: users.name, displayName: users.displayName }
@@ -75,9 +70,8 @@ export async function bundleRoutes(app: App, ctx: AppContext) {
       const found = await resolveBundle(ctx, bundleId)
       if (!found) throw notFound('Bundle')
       const { def, row } = found
-      if (def.event && !isEventLive(def.event))
-        throw badRequest('That event is over, so its bundle is gone from the Shop.')
-      if (row) {
+      if (!row) throw badRequest('Built-in bundles are gone. Students make their own now!')
+      {
         if (row.status !== 'active') throw badRequest("That bundle isn't for sale any more.")
         const member = await ctx.db.query.orgMemberships.findFirst({
           where: and(
@@ -89,18 +83,13 @@ export async function bundleRoutes(app: App, ctx: AppContext) {
         })
         if (!member) throw notFound('Bundle')
         if (outOfSeason(def.items).length)
-          throw badRequest("This bundle has seasonal items, so it's only sold during their event.")
+          throw badRequest('This bundle has built-in items, which are gone now.')
       }
       if (giftTo) await checkPerson(ctx, me.id, giftTo)
       const owner = giftTo ?? me.id
       const name = def.name
 
       await ctx.db.transaction(async (tx) => {
-        const [u] = await tx
-          .select({ coins: users.coins })
-          .from(users)
-          .where(eq(users.id, me.id))
-          .for('update')
         const have = new Set(
           (
             await tx
@@ -114,9 +103,6 @@ export async function bundleRoutes(app: App, ctx: AppContext) {
           throw conflict(
             giftTo ? 'They already have everything in it.' : 'You already have everything in it.',
           )
-        if (!u || u.coins < def.price)
-          throw badRequest(`You need ${def.price - (u?.coins ?? 0)} more Wicky Coins for this.`)
-        await changeCoins(tx, me.id, -def.price, giftTo ? 'bundle_gift' : 'bundle', bundleId)
         for (const itemId of give) {
           const m = CUSTOM_ITEM.exec(itemId)
           // Limited ones take a copy (and fail the whole purchase if sold out).
@@ -130,9 +116,6 @@ export async function bundleRoutes(app: App, ctx: AppContext) {
             .update(customBundles)
             .set({ sales: sql`${customBundles.sales} + 1` })
             .where(eq(customBundles.id, row.id))
-          const share = Math.floor(Math.max(0, def.price - bundleFloor(def.items)) * CREATOR_SHARE)
-          if (row.creatorId !== me.id && share > 0)
-            await changeCoins(tx, row.creatorId, share, 'bundle_sale', bundleId)
         }
       })
       if (giftTo)
@@ -174,7 +157,7 @@ export async function bundleRoutes(app: App, ctx: AppContext) {
             z.string().regex(/^#[0-9a-fA-F]{6}$/),
             z.string().regex(/^#[0-9a-fA-F]{6}$/),
           ]),
-          price: z.number().int().min(CUSTOM_BUNDLE.price.min).max(CUSTOM_BUNDLE.price.max),
+          price: z.number().int().optional(),
           items: z
             .array(z.string().max(60).refine(isItemId, 'Unknown item'))
             .min(CUSTOM_BUNDLE.minItems)
@@ -193,11 +176,6 @@ export async function bundleRoutes(app: App, ctx: AppContext) {
       const items = [...new Set(b.items)]
       if (items.length !== b.items.length) throw badRequest('Each item can only be in it once.')
       await checkContents(ctx.db, scope, items, 'bundle')
-      const floor = bundleFloor(items)
-      if (b.price < floor)
-        throw badRequest(
-          `With those Shop items inside, the bundle has to cost at least 🪙 ${floor} (what they cost in the Shop).`,
-        )
       const [{ n } = { n: 0 }] = await ctx.db
         .select({ n: sql<number>`count(*)::int` })
         .from(customBundles)
@@ -216,7 +194,7 @@ export async function bundleRoutes(app: App, ctx: AppContext) {
           description: b.description,
           colorA: b.colors[0],
           colorB: b.colors[1],
-          price: b.price,
+          price: 0,
           items,
         })
         .returning()

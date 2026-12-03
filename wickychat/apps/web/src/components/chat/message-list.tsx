@@ -8,6 +8,7 @@ import type { LocalMessage } from '@/lib/actions'
 import { get, post } from '@/lib/api'
 import { channelTitle, dmPartner, isDirect } from '@/lib/channels'
 import { dayLabel, displayName, sameDay } from '@/lib/format'
+import { pauseOffScreen } from '@/lib/on-screen'
 import { usePreference } from '@/lib/preferences'
 import { keys, useMessages } from '@/lib/queries'
 import { useOrgContext } from '../org-context'
@@ -298,7 +299,7 @@ export function MessageList({
           const prev = messages[i - 1]
           const newDay = !prev || !sameDay(prev.createdAt, m.createdAt)
           return (
-            <div key={m.clientId || m.id}>
+            <div key={m.clientId || m.id} ref={pauseOffScreen}>
               {newDay && <DayDivider iso={m.createdAt} />}
               {i === firstUnreadIdx && hadUnread && <NewDivider />}
               <MessageItem

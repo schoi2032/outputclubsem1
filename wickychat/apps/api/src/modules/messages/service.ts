@@ -34,7 +34,6 @@ import { badRequest, notFound } from '../../core/errors'
 import { emitHook } from '../../core/hooks'
 import { publishChannelJoined } from '../channels/events'
 import type { ChannelRow } from '../channels/service'
-import { coinsForMessage } from '../coins/service'
 import { resolveStickers } from '../coins/sticker-lookup'
 import { serializeFiles } from '../files/serialize'
 import { enqueueOutgoingWebhooks } from '../integrations/outgoing'
@@ -506,7 +505,6 @@ export async function createMessage(
   })
 
   if (input.kind !== 'bot') {
-    await coinsForMessage(ctx, scope.userId, !!swears)
     await recordSwears(
       ctx,
       {

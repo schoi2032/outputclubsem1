@@ -1,4 +1,6 @@
 'use client'
+import { faFileLines } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { Canvas, Channel } from '@quid/shared'
 import {
   Avatar,
@@ -97,7 +99,7 @@ const TEMPLATES: { title: string; body: JSONContent }[] = [
   },
 ]
 
-function Toolbar({ editor }: { editor: Editor | null }) {
+export function Toolbar({ editor }: { editor: Editor | null }) {
   if (!editor) return null
   const c = () => editor.chain().focus()
   const items: [string, React.ReactNode, () => void, boolean][] = [
@@ -447,7 +449,7 @@ export function CanvasTab({ channel, canEdit }: { channel: Channel; canEdit: boo
           <Skeleton className="h-40" />
         ) : !list.data?.length ? (
           <EmptyState
-            emoji="📝"
+            emoji={<FontAwesomeIcon icon={faFileLines} />}
             title="A blank canvas awaits"
             description="Keep meeting notes, plans and specs right next to the conversation."
           />

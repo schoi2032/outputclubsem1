@@ -1,4 +1,6 @@
 'use client'
+import { faClockRotateLeft, faPenNib } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { docToText } from '@quid/shared'
 import {
   Button,
@@ -49,7 +51,7 @@ export default function DraftsPage() {
               <Skeleton className="h-16" />
             ) : !drafts.data?.length ? (
               <EmptyState
-                emoji="✍️"
+                emoji={<FontAwesomeIcon icon={faPenNib} />}
                 title="No half-finished thoughts"
                 description="Unsent messages save automatically and follow you across your devices."
               />
@@ -82,7 +84,7 @@ export default function DraftsPage() {
           <TabsContent value="scheduled" className="pt-4">
             {!scheduled.data?.length ? (
               <EmptyState
-                emoji="🕰️"
+                emoji={<FontAwesomeIcon icon={faClockRotateLeft} />}
                 title="Nothing queued up"
                 description="Use the arrow next to Send to schedule a message for later."
               />

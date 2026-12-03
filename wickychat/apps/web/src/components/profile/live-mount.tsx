@@ -1,5 +1,5 @@
 'use client'
-import { setLiveDecoration } from '@quid/ui'
+import { setLiveDecoration, useCosmeticsOn } from '@quid/ui'
 import { useEffect } from 'react'
 import { useOrgContext } from '@/components/org-context'
 import { useLiveCode } from '@/lib/flair-css'
@@ -11,8 +11,9 @@ export function LiveMount() {
     setLiveDecoration((v) => <LiveDecoration value={v} />)
     return () => setLiveDecoration(null)
   }, [])
-  const theme = useLiveCode('theme', me.appTheme?.id)
-  if (!theme || !liveOn()) return null
+  const on = useCosmeticsOn()
+  const theme = useLiveCode('theme', on ? me.appTheme?.id : null)
+  if (!on || !theme || !liveOn()) return null
   return (
     <div className="q-live-app" aria-hidden="true">
       <LiveFrame code={theme} kind="theme" />

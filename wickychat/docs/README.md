@@ -2,7 +2,7 @@
 
 WickyChat is Chadwick International's school chat app, built by Output Club. It started as a copy of Quid (a Slack/Teams-style app), trimmed down and locked to one school.
 
-Live site: **https://wickychat.vercel.app**
+Live site: **https://wickychat.org**
 
 ## Start here
 

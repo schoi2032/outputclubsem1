@@ -1,7 +1,9 @@
 'use client'
+import { faLock } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 /**
- * WickyChat: one model for everything sold in the Shop (built-in decorations, effects, name
- * plates and themes, seasonal items and student-made cosmetics) plus how to draw each one.
+ * WickyChat: one model for every cosmetic (built-in ones people already own and student-made
+ * ones in the Shop) plus how to draw each one.
  */
 import {
   BUBBLES,
@@ -53,7 +55,6 @@ export const KIND_LABEL: Record<ItemKind, string> = {
   plate: 'Name plate',
   bubble: 'Chat bubble',
   name_effect: 'Name effect',
-  message_effect: 'Message effect',
   typing: 'Typing indicator',
   reaction_skin: 'Reaction skin',
   mention_style: 'Mention style',
@@ -253,7 +254,8 @@ export function ItemTags({ it, serial }: { it: ShopItem; serial?: number }) {
       )}
       {it.visibility === 'private' && (
         <span className="rounded-full bg-bg-muted px-2 py-0.5 text-2xs font-semibold text-fg-muted">
-          🔒 Private
+          <FontAwesomeIcon icon={faLock} className="mr-1" />
+          Private
         </span>
       )}
       {left != null && (
@@ -383,7 +385,7 @@ export function ItemPicker({
   const own = (mine.data ?? [])
     .filter((c) => c.status === 'approved' && c.visibility === 'public' && c.creator.id === me.id)
     .map(cosmeticItem)
-  const shop = BUILTIN_ITEMS.filter((it) => it.live)
+  const shop: ShopItem[] = []
   const needle = q.trim().toLowerCase()
   const list = (source === 'mine' ? own : shop).filter(
     (it) =>
@@ -414,8 +416,8 @@ export function ItemPicker({
         <div className="min-w-0 flex-1 text-[13px]">
           <p className="truncate font-medium">{it.name}</p>
           <p className="text-xs text-fg-subtle">
-            {KIND_LABEL[it.kind]} · 🪙 {it.price}
-            {it.rarity === 'community' ? ' · yours' : ' · Shop item'}
+            {KIND_LABEL[it.kind]}
+            {it.rarity === 'community' ? ' · yours' : ' · built-in'}
             {it.stock != null && ` · limited to ${it.stock}`}
           </p>
         </div>
@@ -428,12 +430,7 @@ export function ItemPicker({
       {!!picked.length && <ul className="flex flex-col gap-2">{picked.map(row)}</ul>}
       <div className="mt-1 flex flex-wrap items-center gap-2">
         <div className="inline-flex rounded-lg border border-border p-0.5 text-[13px]">
-          {(
-            [
-              ['mine', `Your creations (${own.length})`],
-              ['shop', 'Shop items'],
-            ] as const
-          ).map(([k, label]) => (
+          {([['mine', `Your creations (${own.length})`]] as const).map(([k, label]) => (
             <button
               key={k}
               type="button"
@@ -460,7 +457,6 @@ export function ItemPicker({
           <option value="plate">Name plates</option>
           <option value="bubble">Chat bubbles</option>
           <option value="name_effect">Name effects</option>
-          <option value="message_effect">Message effects</option>
           <option value="typing">Typing indicators</option>
           <option value="reaction_skin">Reaction skins</option>
           <option value="mention_style">Mention styles</option>
@@ -480,7 +476,7 @@ export function ItemPicker({
         {!list.length && (
           <li className="py-4 text-center text-[13px] text-fg-subtle">
             {source === 'mine'
-              ? 'No approved cosmetics of yours yet. Make some in the other Create tabs, or use Shop items.'
+              ? 'No approved cosmetics of yours yet. Make some in the other Create tabs.'
               : 'Nothing matches.'}
           </li>
         )}

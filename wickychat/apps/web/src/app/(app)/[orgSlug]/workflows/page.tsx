@@ -1,4 +1,6 @@
 'use client'
+import { faBolt } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   Badge,
   Button,
@@ -38,7 +40,7 @@ export default function WorkflowsPage() {
   if (org.role === 'guest')
     return (
       <EmptyState
-        emoji="⚡"
+        emoji={<FontAwesomeIcon icon={faBolt} />}
         title="Workflows"
         description="Guests can run workflows in channels, but can’t build them."
       />
@@ -91,7 +93,7 @@ export default function WorkflowsPage() {
             <Skeleton className="h-32" />
           ) : !q.data?.length ? (
             <EmptyState
-              emoji="⚡"
+              emoji={<FontAwesomeIcon icon={faBolt} />}
               title="No automations yet"
               description="Pick a template above or start from scratch, and let the robots handle the busywork."
             />

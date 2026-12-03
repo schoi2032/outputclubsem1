@@ -1,8 +1,18 @@
 'use client'
+import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
+import {
+  faAppleWhole,
+  faCrown,
+  faHourglassHalf,
+  faPalette,
+  faScrewdriverWrench,
+  faWandMagicSparkles,
+} from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 /**
  * WickyChat: Discord-style profile card. Click someone's name or picture to see their banner,
  * decoration, styled name, pronouns, bio and role. From here you can message them, gift them a
- * decoration, and (teachers) reward them with coins.
+ * decoration.
  */
 import type { Channel, Member, UserSummary } from '@quid/shared'
 import {
@@ -12,18 +22,9 @@ import {
   type StaffTag,
   staffTags,
 } from '@quid/shared'
-import { Avatar, Button, cn, Input, Popover, PopoverContent, PopoverTrigger, toast } from '@quid/ui'
+import { Avatar, Button, cn, Popover, PopoverContent, PopoverTrigger, toast } from '@quid/ui'
 import { useQueryClient } from '@tanstack/react-query'
-import {
-  ArrowLeftRight,
-  Coins,
-  ExternalLink,
-  Gift,
-  Link2,
-  MessageSquare,
-  Palette,
-  TrendingUp,
-} from 'lucide-react'
+import { Gift, MessageSquare, Palette } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { TimeoutMenu } from '@/components/moderation/timeout-menu'
@@ -37,9 +38,13 @@ import { ProfileEffect } from './cosmetics-fx'
 import { ShelfBlock } from './shelf'
 import { StyledName } from './styled-name'
 
-const STAFF_TAG: Record<StaffTag, { label: string; className: string }> = {
-  founder: { label: '👑 Founder', className: 'bg-[#ffb829]/20 text-[#b07800]' },
-  developer: { label: '🛠️ Developer', className: 'bg-[#8052ff]/15 text-[#8052ff]' },
+const STAFF_TAG: Record<StaffTag, { icon: IconDefinition; label: string; className: string }> = {
+  founder: { icon: faCrown, label: 'Founder', className: 'bg-[#ffb829]/20 text-[#b07800]' },
+  developer: {
+    icon: faScrewdriverWrench,
+    label: 'Developer',
+    className: 'bg-[#8052ff]/15 text-[#8052ff]',
+  },
 }
 
 export const DEFAULT_BANNER = 'linear-gradient(135deg, #8052ff, #15846e)'
@@ -139,7 +144,8 @@ export function CardFace({
             </span>
             {look.decorationName && (
               <span className="mb-1 rounded-full bg-bg-muted/80 px-2 py-0.5 text-2xs text-fg-muted">
-                ✨ {look.decorationName}
+                <FontAwesomeIcon icon={faWandMagicSparkles} className="mr-1" />
+                {look.decorationName}
               </span>
             )}
           </div>
@@ -172,29 +178,6 @@ export function BioBlock({ bio, font }: { bio: string; font?: string }) {
   )
 }
 
-/** Linked accounts (just guns.lol for now). */
-export function ConnectionsBlock({ gunslol }: { gunslol?: string }) {
-  if (!gunslol) return null
-  return (
-    <>
-      <p className="mt-3 mb-1 text-2xs font-semibold text-fg-subtle uppercase">Connections</p>
-      <a
-        href={`https://guns.lol/${encodeURIComponent(gunslol)}`}
-        target="_blank"
-        rel="noreferrer noopener"
-        className="flex items-center gap-2 rounded-md border border-border bg-bg-muted/60 px-2.5 py-2 text-[13px] hover:bg-bg-muted"
-      >
-        <Link2 className="size-4 shrink-0 text-fg-muted" />
-        <span className="min-w-0 flex-1 truncate">
-          <span className="text-fg-muted">guns.lol/</span>
-          <span className="font-medium">{gunslol}</span>
-        </span>
-        <ExternalLink className="size-3.5 shrink-0 text-fg-subtle" />
-      </a>
-    </>
-  )
-}
-
 export function ProfileCard({ user, panel }: { user: UserSummary; panel?: boolean }) {
   const { org, api, base, me } = useOrgContext()
   const members = useMembers(org.id)
@@ -202,7 +185,6 @@ export function ProfileCard({ user, panel }: { user: UserSummary; panel?: boolea
   const qc = useQueryClient()
   const router = useRouter()
   const [busy, setBusy] = useState(false)
-  const [gift, setGift] = useState('')
   const isTeacher = (r?: string) => r === 'owner' || r === 'admin'
   const canGift = isTeacher(org.role) && user.id !== me.id && !user.isBot
   const style = cleanProfileStyle(m?.profileStyle)
@@ -234,18 +216,6 @@ export function ProfileCard({ user, panel }: { user: UserSummary; panel?: boolea
     }
   }
 
-  const sendGift = async () => {
-    const amount = Number.parseInt(gift, 10)
-    if (!amount || amount < 1) return
-    try {
-      await post(`${api}/members/${user.id}/coins`, { amount })
-      toast.success(`Gave ${amount} Wicky Coins to ${displayName(user)} 🪙`)
-      setGift('')
-    } catch (e) {
-      toast.error(errorMessage(e))
-    }
-  }
-
   return (
     <div className={panel ? 'flex min-h-full w-full flex-col' : 'w-[320px]'}>
       <CardFace
@@ -274,6 +244,7 @@ export function ProfileCard({ user, panel }: { user: UserSummary; panel?: boolea
                     STAFF_TAG[t].className,
                   )}
                 >
+                  <FontAwesomeIcon icon={STAFF_TAG[t].icon} className="mr-1" />
                   {STAFF_TAG[t].label}
                 </span>
               ))
@@ -286,12 +257,20 @@ export function ProfileCard({ user, panel }: { user: UserSummary; panel?: boolea
                     : 'bg-bg-muted text-fg-muted',
                 )}
               >
-                {isTeacher(m.role) ? '🍎 Teacher' : ROLE_LABEL[m.role]}
+                {isTeacher(m.role) ? (
+                  <>
+                    <FontAwesomeIcon icon={faAppleWhole} className="mr-1" />
+                    Teacher
+                  </>
+                ) : (
+                  ROLE_LABEL[m.role]
+                )}
               </span>
             )}
             {artist && (
               <span className="rounded-md bg-[#ff7a00]/15 px-1.5 py-0.5 text-2xs font-semibold text-[#c2410c]">
-                🎨 Official Artist
+                <FontAwesomeIcon icon={faPalette} className="mr-1" />
+                Official Artist
               </span>
             )}
             {m.title && (
@@ -309,7 +288,6 @@ export function ProfileCard({ user, panel }: { user: UserSummary; panel?: boolea
         )}
         <div className="my-3 h-px bg-border" />
         <BioBlock bio={m?.bio ?? ''} font={style.bioFont} />
-        <ConnectionsBlock gunslol={style.gunslol} />
         {m && !user.isBot && <ShelfBlock userId={user.id} name={displayName(user)} />}
         {m && (
           <>
@@ -339,20 +317,6 @@ export function ProfileCard({ user, panel }: { user: UserSummary; panel?: boolea
             >
               <Gift /> {panel && 'Gift'}
             </Button>
-            <Button
-              title="Send coins"
-              aria-label="Send coins"
-              onClick={() => router.push(`${base}/shop?coins=${user.id}`)}
-            >
-              <Coins />
-            </Button>
-            <Button
-              title="Trade"
-              aria-label="Trade"
-              onClick={() => router.push(`${base}/shop?trade=${user.id}`)}
-            >
-              <ArrowLeftRight />
-            </Button>
             {artist?.open && (
               <Button
                 title="Request custom art"
@@ -362,20 +326,14 @@ export function ProfileCard({ user, panel }: { user: UserSummary; panel?: boolea
                 <Palette />
               </Button>
             )}
-            <Button
-              title="Back them on the Stock Market"
-              aria-label="Back them on the Stock Market"
-              onClick={() => router.push(`${base}/shop?back=${user.id}`)}
-            >
-              <TrendingUp />
-            </Button>
           </div>
         )}
         {canGift && !isTeacher(m?.role) && (
           <div className="mt-2 flex items-center gap-2">
             {m?.timeoutUntil && (
               <span className="flex-1 text-xs text-warning">
-                ⏳ Timed out until{' '}
+                <FontAwesomeIcon icon={faHourglassHalf} className="mr-1" />
+                Timed out until{' '}
                 {new Date(m.timeoutUntil).toLocaleString(undefined, {
                   weekday: 'short',
                   hour: 'numeric',
@@ -390,29 +348,6 @@ export function ProfileCard({ user, panel }: { user: UserSummary; panel?: boolea
               className={m?.timeoutUntil ? undefined : 'w-full'}
             />
           </div>
-        )}
-        {canGift && (
-          <form
-            className="mt-2 flex gap-2"
-            onSubmit={(e) => {
-              e.preventDefault()
-              void sendGift()
-            }}
-          >
-            <Input
-              type="number"
-              min={1}
-              max={1000}
-              placeholder="Coins"
-              value={gift}
-              onChange={(e) => setGift(e.target.value)}
-              className="w-24"
-              aria-label="Coins to give"
-            />
-            <Button type="submit" className="flex-1" disabled={!gift}>
-              <Coins /> Reward
-            </Button>
-          </form>
         )}
       </CardFace>
     </div>

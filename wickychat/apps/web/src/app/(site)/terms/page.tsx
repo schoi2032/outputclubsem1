@@ -1,10 +1,9 @@
 import type { Metadata } from 'next'
-import { CONTACT_EMAIL, LegalDoc } from '@/components/site-chrome'
+import { LegalDoc } from '@/components/site-chrome'
 
 export const metadata: Metadata = { title: 'Rules' }
 
 export default function TermsPage() {
-  const mail = <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
   return (
     <LegalDoc title="WickyChat rules" updated="November 3, 2026">
       <p>
@@ -50,7 +49,8 @@ export default function TermsPage() {
       <h2>4. It's a student project</h2>
       <p>
         WickyChat is free and run by students. It can go down or change, so don't rely on it for
-        anything you can't afford to lose. Questions or problems? Email {mail}.
+        anything you can't afford to lose. Questions or problems? Email{' '}
+        <a href="mailto:schoi2032@chadwickschool.org">schoi2032@chadwickschool.org</a>.
       </p>
     </LegalDoc>
   )

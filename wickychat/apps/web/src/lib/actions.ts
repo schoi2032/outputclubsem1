@@ -121,7 +121,6 @@ export function useMessageActions() {
         namePlate: me.namePlate,
         chatBubble: me.chatBubble,
         nameEffect: me.nameEffect,
-        messageEffect: me.messageEffect,
         reactionSkin: me.reactionSkin,
         mentionStyle: me.mentionStyle,
       },

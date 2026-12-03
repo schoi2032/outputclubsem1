@@ -53,7 +53,7 @@ function LoginForm() {
   }
 
   return (
-    <AuthCard title="Sign in to WickyChat" subtitle="Welcome back. Use your work email.">
+    <AuthCard title="Sign in to WickyChat" subtitle="Welcome back. Use your school email.">
       <FormError message={error} />
       {unverified && (
         <p className="-mt-2 mb-4 text-[13px] text-fg-muted">

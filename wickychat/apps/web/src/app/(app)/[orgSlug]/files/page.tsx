@@ -1,4 +1,6 @@
 'use client'
+import { faFolderOpen } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { SearchResults } from '@quid/shared'
 import { Button, EmptyState, Input, Skeleton } from '@quid/ui'
 import { useInfiniteQuery } from '@tanstack/react-query'
@@ -60,7 +62,7 @@ export default function FilesPage() {
             </div>
           ) : !files.length ? (
             <EmptyState
-              emoji="📁"
+              emoji={<FontAwesomeIcon icon={faFolderOpen} />}
               title={q ? 'No files match that' : 'No files yet'}
               description="Files shared in conversations you can access appear here. WickyChat Drive will build on this."
             />

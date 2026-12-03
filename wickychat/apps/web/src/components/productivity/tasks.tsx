@@ -1,4 +1,6 @@
 'use client'
+import { faCircleCheck } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { Channel, Task, TaskStatus, UserSummary } from '@quid/shared'
 import {
   Avatar,
@@ -397,7 +399,7 @@ export function TasksTab({
           <Skeleton className="h-48" />
         ) : !tasks.length ? (
           <EmptyState
-            emoji="✅"
+            emoji={<FontAwesomeIcon icon={faCircleCheck} />}
             title="No tasks yet"
             description="Track who's doing what, by when, right where you talk about it."
           />

@@ -1,0 +1,15 @@
+.gcloudignore
+.git
+.gitignore
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+**/test-results
+**/playwright-report
+**/tsconfig.tsbuildinfo
+apps/desktop/src-tauri/target
+.storage
+.env
+.env.*
+.vercel

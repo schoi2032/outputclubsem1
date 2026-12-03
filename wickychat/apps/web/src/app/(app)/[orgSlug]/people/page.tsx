@@ -1,4 +1,6 @@
 'use client'
+import { faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { Channel, Member } from '@quid/shared'
 import { ROLE_LABEL } from '@quid/shared'
 import {
@@ -192,7 +194,7 @@ function People() {
             </div>
           ) : !list.length ? (
             <EmptyState
-              emoji="🔍"
+              emoji={<FontAwesomeIcon icon={faMagnifyingGlass} />}
               title="No one matches that"
               description="Try a different name or department."
             />

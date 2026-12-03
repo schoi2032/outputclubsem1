@@ -603,6 +603,37 @@ function Permissions({ c }: { c: OrgCustomization }) {
   )
 }
 
+function Cosmetics({ c }: { c: OrgCustomization }) {
+  const { save, busy } = useSave()
+  return (
+    <SettingsCard
+      title="Cosmetics"
+      description="Decorations, profile effects, name plates, chat bubbles, name effects, typing styles, reaction skins, mention styles, sound packs and Shop themes."
+    >
+      <div className="flex items-center justify-between gap-4 text-[13px]">
+        <span>
+          Show cosmetics for everyone
+          <span className="block text-xs text-fg-subtle">
+            Turning this off hides every cosmetic right away for the hole school. Nobody loses
+            anything they own, it all comes back when you turn it on again.
+          </span>
+        </span>
+        <Switch
+          checked={c.cosmetics}
+          disabled={busy}
+          label="Show cosmetics for everyone"
+          onCheckedChange={(v) =>
+            void save(
+              { cosmetics: v },
+              v ? 'Cosmetics are back on' : 'Cosmetics are off for everyone',
+            )
+          }
+        />
+      </div>
+    </SettingsCard>
+  )
+}
+
 export default function CustomizationSettings() {
   const { org } = useOrgContext()
   const c = org.customization
@@ -620,6 +651,7 @@ export default function CustomizationSettings() {
       <StatusPresets c={c} />
       <ProfileFields c={c} />
       <Permissions c={c} />
+      <Cosmetics c={c} />
     </>
   )
 }

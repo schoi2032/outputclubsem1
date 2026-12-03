@@ -1,4 +1,15 @@
 'use client'
+import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
+import {
+  faBell,
+  faChampagneGlasses,
+  faComments,
+  faHeadphones,
+  faMagnifyingGlass,
+  faPuzzlePiece,
+  faRocket,
+} from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button, cn } from '@quid/ui'
 import { X } from 'lucide-react'
 import { usePathname, useRouter } from 'next/navigation'
@@ -10,50 +21,50 @@ type Step = {
   target?: string
   title: string
   body: string
-  emoji: string
+  icon: IconDefinition
 }
 
 const STEPS: Step[] = [
   {
-    title: 'Welcome to WickyChat 👋',
+    title: 'Welcome to WickyChat',
     body: "Glad you're here! Here's a one-minute tour of where everything lives. You can replay it any time from your profile menu.",
-    emoji: '🎉',
+    icon: faChampagneGlasses,
   },
   {
     target: 'search',
     title: 'Find anything',
     body: 'Messages, files, people, channels: it’s all one search away. Press ⌘K (Ctrl+K on Windows) from anywhere to jump straight there.',
-    emoji: '🔍',
+    icon: faMagnifyingGlass,
   },
   {
     target: 'channels',
     title: 'Channels',
     body: 'Where your teams, projects and side quests hang out. Click + to start one or browse the ones you can join.',
-    emoji: '💬',
+    icon: faComments,
   },
   {
     target: 'plugins',
     title: 'Plugins',
     body: 'Polls, reminders, standups, translation and more live here. Once added, run them with slash commands like /poll.',
-    emoji: '🧩',
+    icon: faPuzzlePiece,
   },
   {
     target: 'rail-voice',
     title: 'Talk, not just type',
     body: 'Hop into a voice room for a quick chat, or start a Meet with video, screen sharing and live captions.',
-    emoji: '🎧',
+    icon: faHeadphones,
   },
   {
     target: 'rail-activity',
     title: 'Never miss a mention',
     body: 'Mentions, replies and DMs land in Activity. Home shows what needs you today.',
-    emoji: '🔔',
+    icon: faBell,
   },
   {
     target: 'user-menu',
     title: "You're all set",
     body: 'Set your status, theme and notifications here. That’s the tour: go say hi to your team!',
-    emoji: '🚀',
+    icon: faRocket,
   },
 ]
 
@@ -218,11 +229,11 @@ export function Tour() {
           <X className="size-4" />
         </button>
         <span
-          key={current.emoji}
+          key={current.title}
           aria-hidden="true"
           className="q-sketch mb-3 flex size-11 animate-in items-center justify-center border-2 border-dashed border-accent/35 bg-accent-subtle text-xl leading-none"
         >
-          {current.emoji}
+          <FontAwesomeIcon icon={current.icon} />
         </span>
         <p className="pr-6 text-[15px] font-semibold tracking-[-0.01em]">{current.title}</p>
         <p className="mt-1.5 text-[13.5px] leading-relaxed text-fg-muted">{current.body}</p>

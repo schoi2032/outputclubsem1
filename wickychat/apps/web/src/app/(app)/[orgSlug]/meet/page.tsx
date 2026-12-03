@@ -1,4 +1,6 @@
 'use client'
+import { faCalendarDays } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { Meeting } from '@quid/shared'
 import { Avatar, Badge, Button, EmptyState, Input, Skeleton, toast } from '@quid/ui'
 import { useQuery } from '@tanstack/react-query'
@@ -205,7 +207,7 @@ export default function MeetPage() {
                 ) : (
                   <EmptyState
                     className="rounded-lg border border-dashed border-border py-8"
-                    emoji="📅"
+                    emoji={<FontAwesomeIcon icon={faCalendarDays} />}
                     title="Your calendar’s wide open"
                     description="Meetings you host or get invited to will show up here."
                   />

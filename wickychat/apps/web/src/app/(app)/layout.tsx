@@ -1,4 +1,6 @@
 'use client'
+import { faPlug } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Spinner } from '@quid/ui'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
@@ -42,7 +44,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   if (me.isError)
     return (
       <ErrorScreen
-        emoji="🔌"
+        emoji={<FontAwesomeIcon icon={faPlug} />}
         title="We can’t reach WickyChat right now"
         description="We couldn’t load your account. Check your connection and give it another try."
         onRetry={() => me.refetch()}

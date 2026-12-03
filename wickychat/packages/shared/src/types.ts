@@ -21,7 +21,6 @@ export interface UserSummary {
   namePlate?: string | null
   chatBubble?: string | null
   nameEffect?: string | null
-  messageEffect?: string | null
   typingStyle?: string | null
   reactionSkin?: string | null
   mentionStyle?: string | null
@@ -271,6 +270,10 @@ export type NotificationKind =
   | 'calendar'
   | 'office_hours'
   | 'artist_drop'
+  | 'note_assigned'
+  | 'note_graded'
+  | 'note_turned_in'
+  | 'forum_reply'
 
 export interface Notification {
   id: string
@@ -648,4 +651,102 @@ export interface OfficeHourBooking {
   meetingCode: string | null
   status: 'booked' | 'cancelled'
   cancelledByMe: boolean
+}
+
+export interface NoteSummary {
+  id: string
+  title: string
+  icon: string
+  preview: string
+  updatedAt: string
+  assignment: {
+    id: string
+    title: string
+    dueAt: string | null
+    by: UserSummary | null
+  } | null
+  turnedInAt: string | null
+  grade: string | null
+  hasFeedback: boolean
+}
+
+export interface Note extends NoteSummary {
+  body: unknown
+  version: number
+  owner: UserSummary | null
+  feedback: string | null
+  gradedBy: UserSummary | null
+  gradedAt: string | null
+  canEdit: boolean
+  canGrade: boolean
+}
+
+export interface NoteAssignmentSummary {
+  id: string
+  title: string
+  icon: string
+  dueAt: string | null
+  channelId: string | null
+  createdAt: string
+  total: number
+  turnedIn: number
+  graded: number
+}
+
+export interface NoteAssignment extends NoteAssignmentSummary {
+  body: unknown
+  copies: {
+    noteId: string
+    student: UserSummary
+    started: boolean
+    turnedInAt: string | null
+    grade: string | null
+  }[]
+}
+
+export interface ForumCategory {
+  id: string
+  name: string
+  emoji: string
+  description: string
+  teachersOnly: boolean
+  postCount: number
+}
+
+export interface ForumPostSummary {
+  id: string
+  categoryId: string
+  title: string
+  preview: string
+  author: UserSummary | null
+  score: number
+  voted: boolean
+  commentCount: number
+  pinned: boolean
+  locked: boolean
+  answered: boolean
+  createdAt: string
+  lastActivityAt: string
+}
+
+export interface ForumComment {
+  id: string
+  parentId: string | null
+  author: UserSummary | null
+  body: string
+  score: number
+  voted: boolean
+  deleted: boolean
+  createdAt: string
+  editedAt: string | null
+  canDelete: boolean
+}
+
+export interface ForumPost extends ForumPostSummary {
+  body: unknown
+  editedAt: string | null
+  bestCommentId: string | null
+  comments: ForumComment[]
+  canEdit: boolean
+  canModerate: boolean
 }

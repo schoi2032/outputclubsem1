@@ -32,7 +32,6 @@ import { type App, orgIdParams, orgParams } from '../../core/http'
 import { createNotifications } from '../notifications/service'
 import { toUserSummary, userCols } from '../users/serialize'
 import { loadWallet, serializeCosmetic, takeCopy } from './routes'
-import { changeCoins } from './service'
 
 const isTeacher = (s: OrgScope) => s.role === 'owner' || s.role === 'admin'
 
@@ -382,7 +381,7 @@ export async function artistRoutes(app: App, ctx: AppContext) {
           artistId: z.uuid(),
           kind: z.enum(['decoration', 'effect', 'plate', 'theme', ...SPEC_KINDS]),
           description: z.string().trim().min(5).max(500),
-          offer: z.number().int().min(ARTIST.offer.min).max(ARTIST.offer.max),
+          offer: z.number().int().optional(),
         }),
       },
       config: { rateLimit: { max: 10, timeWindow: '1 minute' } },
@@ -397,8 +396,6 @@ export async function artistRoutes(app: App, ctx: AppContext) {
       })
       if (a?.status !== 'approved') throw notFound('Artist')
       if (!a.open) throw badRequest("This artist isn't taking requests right now.")
-      if (b.offer < a.minPrice)
-        throw badRequest(`This artist's requests start at 🪙 ${a.minPrice}.`)
       await ctx.db.transaction(async (tx) => {
         const [open] = await tx
           .select({ n: sql<number>`count(*)::int` })
@@ -411,27 +408,16 @@ export async function artistRoutes(app: App, ctx: AppContext) {
           )
         if ((open?.n ?? 0) >= ARTIST.maxOpen)
           throw badRequest(`You can have ${ARTIST.maxOpen} requests going at once.`)
-        const [u] = await tx
-          .select({ coins: users.coins })
-          .from(users)
-          .where(eq(users.id, scope.userId))
-          .for('update')
-        if (!u || u.coins < b.offer)
-          throw badRequest(`You need ${b.offer - (u?.coins ?? 0)} more Wicky Coins.`)
-        const [row] = await tx
-          .insert(commissions)
-          .values({
-            orgId: scope.orgId,
-            requesterId: scope.userId,
-            artistId: b.artistId,
-            kind: b.kind,
-            description: b.description,
-            offer: b.offer,
-          })
-          .returning()
-        await changeCoins(tx, scope.userId, -b.offer, 'commission_hold', row!.id)
+        await tx.insert(commissions).values({
+          orgId: scope.orgId,
+          requesterId: scope.userId,
+          artistId: b.artistId,
+          kind: b.kind,
+          description: b.description,
+          offer: 0,
+        })
       })
-      await notify(ctx, scope.orgId, b.artistId, `🎨 New art request for 🪙 ${b.offer}!`)
+      await notify(ctx, scope.orgId, b.artistId, '🎨 New art request!')
       return page(ctx, scope)
     },
   )
@@ -482,8 +468,6 @@ export async function artistRoutes(app: App, ctx: AppContext) {
               ...(action === 'accept' && { acceptedAt: new Date() }),
             })
             .where(eq(commissions.id, c.id))
-          if (action !== 'accept')
-            await changeCoins(tx, c.requesterId, c.offer, 'commission_refund', c.id)
           return c
         })
         const who = action === 'cancel' ? c.artistId : c.requesterId
@@ -494,7 +478,7 @@ export async function artistRoutes(app: App, ctx: AppContext) {
           action === 'accept'
             ? '🎨 An artist accepted your request! They’re working on it.'
             : action === 'decline'
-              ? `An artist declined your request. Your 🪙 ${c.offer} is back.`
+              ? 'An artist declined your request.'
               : 'Someone cancelled their art request.',
         )
         return page(ctx, scope)
@@ -503,7 +487,7 @@ export async function artistRoutes(app: App, ctx: AppContext) {
 
   /**
    * The artist hands over something they made (an approved cosmetic, often a private one made
-   * just for this person). The requester gets a copy and the artist gets paid.
+   * just for this person). The requester gets a copy.
    */
   app.post(
     '/api/orgs/:orgId/commissions/:id/deliver',
@@ -549,13 +533,6 @@ export async function artistRoutes(app: App, ctx: AppContext) {
           .update(commissions)
           .set({ status: 'delivered', itemId, deliveredAt: new Date(), ...(note && { note }) })
           .where(eq(commissions.id, c.id))
-        await changeCoins(
-          tx,
-          scope.userId,
-          Math.floor(c.offer * ARTIST.share),
-          'commission_pay',
-          c.id,
-        )
         return c
       })
       await notify(ctx, scope.orgId, c.requesterId, '🎨 Your custom art is here! Check My stuff.')

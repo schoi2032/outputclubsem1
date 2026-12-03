@@ -1,4 +1,17 @@
 'use client'
+import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
+import {
+  faBookmark,
+  faCircleCheck,
+  faClock,
+  faClockRotateLeft,
+  faHeadphones,
+  faMagnifyingGlass,
+  faMugHot,
+  faPalette,
+  faThumbtack,
+} from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { Meeting, Notification } from '@quid/shared'
 import {
   Avatar,
@@ -94,13 +107,13 @@ function Empty({
 }
 
 /** Small, true tips about things people often miss. */
-function tips(mod: string): { emoji: string; text: React.ReactNode }[] {
+function tips(mod: string): { icon: IconDefinition; text: React.ReactNode }[] {
   const code = (t: string) => (
     <code className="rounded bg-bg-muted px-1 py-0.5 font-mono text-[12px] text-fg">{t}</code>
   )
   return [
     {
-      emoji: '⏰',
+      icon: faClock,
       text: (
         <>
           Type {code('/remind tomorrow 9am review the deck')} in any conversation and WickyChat will
@@ -109,38 +122,41 @@ function tips(mod: string): { emoji: string; text: React.ReactNode }[] {
       ),
     },
     {
-      emoji: '✅',
+      icon: faCircleCheck,
       text: (
         <>Type {code('/todo Write the launch email')} to add a task to the channel’s Tasks tab.</>
       ),
     },
     {
-      emoji: '🔍',
+      icon: faMagnifyingGlass,
       text: (
         <>Press {code(`${mod}K`)} from anywhere to jump to a message, file, person or channel.</>
       ),
     },
     {
-      emoji: '🕰️',
+      icon: faClockRotateLeft,
       text: (
         <>
           Writing late at night? Use the arrow next to Send to schedule the message for the morning.
         </>
       ),
     },
-    { emoji: '🔖', text: <>Bookmark a message to keep it in Later, where only you can see it.</> },
     {
-      emoji: '📌',
+      icon: faBookmark,
+      text: <>Bookmark a message to keep it in Later, where only you can see it.</>,
+    },
+    {
+      icon: faThumbtack,
       text: <>Pin the important stuff from a message’s menu so the whole channel can find it.</>,
     },
     {
-      emoji: '🎨',
+      icon: faPalette,
       text: (
         <>Pick your accent color, font and density in Settings under Appearance & preferences.</>
       ),
     },
     {
-      emoji: '🎧',
+      icon: faHeadphones,
       text: (
         <>Every channel has an always-on voice room. Drop in for a quick chat, no meeting needed.</>
       ),
@@ -159,7 +175,7 @@ function TipCard() {
         aria-hidden="true"
         className="q-sketch flex size-11 shrink-0 items-center justify-center border-2 border-dashed border-accent/35 bg-accent-subtle text-xl leading-none"
       >
-        {tip.emoji}
+        <FontAwesomeIcon icon={tip.icon} />
       </span>
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-accent-text">
@@ -340,7 +356,8 @@ export default function HomePage() {
                 <Skeleton className="h-40" />
               ) : !unreadItems.length ? (
                 <Empty kind="pebble" mood="sleepy">
-                  You’re all caught up. Maybe grab a coffee? ☕
+                  You’re all caught up. Maybe grab a coffee?{' '}
+                  <FontAwesomeIcon icon={faMugHot} className="text-[13px]" />
                 </Empty>
               ) : (
                 <ul>

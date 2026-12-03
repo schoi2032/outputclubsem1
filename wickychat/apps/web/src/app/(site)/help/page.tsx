@@ -1,3 +1,13 @@
+import {
+  faAppleWhole,
+  faBagShopping,
+  faCircleQuestion,
+  faGift,
+  faPalette,
+  faSuitcase,
+  faWandMagicSparkles,
+} from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { CONTACT_EMAIL } from '@/components/site-chrome'
@@ -38,30 +48,36 @@ export default function HelpPage() {
           href="#students"
           className="rounded-lg border border-border px-4 py-2.5 text-[14.5px] font-medium hover:bg-bg-subtle"
         >
-          🎒 For students
+          <FontAwesomeIcon icon={faSuitcase} className="mr-1.5 text-[13px]" />
+          For students
         </a>
         <a
           href="#teachers"
           className="rounded-lg border border-border px-4 py-2.5 text-[14.5px] font-medium hover:bg-bg-subtle"
         >
-          🍎 For teachers
+          <FontAwesomeIcon icon={faAppleWhole} className="mr-1.5 text-[13px]" />
+          For teachers
         </a>
         <a
           href="#questions"
           className="rounded-lg border border-border px-4 py-2.5 text-[14.5px] font-medium hover:bg-bg-subtle"
         >
-          ❓ Questions
+          <FontAwesomeIcon icon={faCircleQuestion} className="mr-1.5 text-[13px]" />
+          Questions
         </a>
       </nav>
 
       {/* ------------------------------------------------------------------ */}
       <section id="students" className="mt-14 scroll-mt-20">
-        <h2 className="text-2xl font-semibold tracking-[-0.02em]">🎒 For students</h2>
+        <h2 className="text-2xl font-semibold tracking-[-0.02em]">
+          <FontAwesomeIcon icon={faSuitcase} className="mr-2 text-[20px]" />
+          For students
+        </h2>
         <div className={`mt-4 ${prose}`}>
           <h3>1. Make your account</h3>
           <ol>
             <li>
-              Go to <Link href="/register">wickychat.vercel.app/register</Link>.
+              Go to <Link href="/register">wickychat.org/register</Link>.
             </li>
             <li>
               Use your <strong>@chadwickschool.org</strong> email. Personal emails like Gmail won't
@@ -159,31 +175,27 @@ export default function HelpPage() {
             </li>
           </ul>
 
-          <h3>7. Wicky Coins and the Shop 🪙</h3>
+          <h3>
+            7. The Shop <FontAwesomeIcon icon={faBagShopping} className="text-[15px]" />
+          </h3>
           <ul>
             <li>
-              Open <strong>Shop</strong> in the left menu. Claim <strong>25 free coins</strong>{' '}
-              every day.
+              Open <strong>Shop</strong> in the left menu. Everything in it is <strong>free</strong>{' '}
+              and made by students.
             </li>
             <li>
-              Every message earns <strong>2 coins</strong>, up to 50 a day, so spamming doesn't
-              help. Teachers can also reward you with bonus coins.
+              Wear <strong>decorations</strong> around your picture, effects on your profile card,
+              chat bubbles, name effects and more. Everyone sees them next to your messages.
             </li>
             <li>
-              Spend coins on <strong>animated decorations</strong> around your picture, from a
-              glowing ring to fire, the Wicky kite or a golden crown. Everyone sees them next to
-              your messages.
-            </li>
-            <li>
-              Swearing <strong>costs you 5 coins</strong> each time the filter catches it.
-            </li>
-            <li>
-              <strong>Gift</strong> any decoration to a friend with the 🎁 button, or from the 🎁 on
-              their profile card. You pay, they get it.
+              <strong>Gift</strong> anything to a friend with the <FontAwesomeIcon icon={faGift} />{' '}
+              button, or from the <FontAwesomeIcon icon={faGift} /> on their profile card.
             </li>
           </ul>
 
-          <h3>8. Make your own cosmetics 🎨</h3>
+          <h3>
+            8. Make your own cosmetics <FontAwesomeIcon icon={faPalette} className="text-[15px]" />
+          </h3>
           <ul>
             <li>
               In <strong>Shop → Create</strong>, upload a <strong>frame</strong> (a square image
@@ -195,8 +207,8 @@ export default function HelpPage() {
               file to download on the Create tab.
             </li>
             <li>
-              Set your price. A teacher checks it, and once it's approved it goes on sale in{' '}
-              <strong>Community</strong>. You get <strong>90% of every sale</strong>.
+              A teacher checks it, and once it's approved it shows up in the <strong>Shop</strong>{' '}
+              for everyone to get for free.
             </li>
             <li>
               Only use art you made yourself. Anything copied from Discord, games or other apps will
@@ -204,7 +216,10 @@ export default function HelpPage() {
             </li>
           </ul>
 
-          <h3>9. Style your profile ✨</h3>
+          <h3>
+            9. Style your profile{' '}
+            <FontAwesomeIcon icon={faWandMagicSparkles} className="text-[15px]" />
+          </h3>
           <ul>
             <li>
               In <strong>Settings → Profile</strong>, upload a <strong>banner</strong> image (GIFs
@@ -234,7 +249,10 @@ export default function HelpPage() {
 
       {/* ------------------------------------------------------------------ */}
       <section id="teachers" className="mt-16 scroll-mt-20">
-        <h2 className="text-2xl font-semibold tracking-[-0.02em]">🍎 For teachers</h2>
+        <h2 className="text-2xl font-semibold tracking-[-0.02em]">
+          <FontAwesomeIcon icon={faAppleWhole} className="mr-2 text-[20px]" />
+          For teachers
+        </h2>
         <div className={`mt-4 ${prose}`}>
           <p>
             Everything in the student guide works for you too. On top of that, teachers can run
@@ -244,7 +262,7 @@ export default function HelpPage() {
           <h3>1. Get teacher powers</h3>
           <ol>
             <li>
-              Sign up at <Link href="/register">wickychat.vercel.app/register</Link> with your
+              Sign up at <Link href="/register">wickychat.org/register</Link> with your
               @chadwickschool.org email.
             </li>
             <li>
@@ -324,26 +342,17 @@ export default function HelpPage() {
           <h3>5. Review student-made cosmetics</h3>
           <ul>
             <li>
-              Students can design their own avatar decorations and sell them. New ones wait in{' '}
+              Students can design their own avatar decorations and share them. New ones wait in{' '}
               <strong>Settings → Cosmetics review</strong> until a teacher approves them.
             </li>
             <li>
               Approve only appropriate art that the student made themselves (no art copied from
               Discord, games or other apps). Add a note to explain a rejection. You can also take
-              down anything already on sale; people who bought it keep it.
+              down anything already in the Shop; people who got it keep it.
             </li>
           </ul>
 
-          <h3>6. Reward students with coins</h3>
-          <ul>
-            <li>
-              Click a student's name, type an amount and press <strong>Reward</strong> to give them
-              Wicky Coins (up to 1000 at a time) for good work or helping out. They spend coins on
-              avatar decorations in the Shop. Every reward is recorded in the audit log.
-            </li>
-          </ul>
-
-          <h3>7. Handy tools</h3>
+          <h3>6. Handy tools</h3>
           <ul>
             <li>
               <strong>Tasks:</strong> turn a message into a task with a due date and assign it.
@@ -363,7 +372,10 @@ export default function HelpPage() {
 
       {/* ------------------------------------------------------------------ */}
       <section id="questions" className="mt-16 scroll-mt-20">
-        <h2 className="text-2xl font-semibold tracking-[-0.02em]">❓ Questions</h2>
+        <h2 className="text-2xl font-semibold tracking-[-0.02em]">
+          <FontAwesomeIcon icon={faCircleQuestion} className="mr-2 text-[20px]" />
+          Questions
+        </h2>
         <div className={`mt-4 ${prose}`}>
           <h3>It says "WickyChat is only for @chadwickschool.org accounts."</h3>
           <p>You used a personal email. Sign up again with your school email.</p>

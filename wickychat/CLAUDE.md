@@ -7,6 +7,7 @@ The owner makes product calls and handles accounts and keys; Claude writes the c
 - Keep replies short and casual. Build first, ask only real decisions.
 - Never type, paste or print secrets (API keys, passwords, tokens). The owner puts them in `.env` themselves (local helper pages in `~/Downloads` generate the commands). Mask anything key-shaped in output.
 - Commit after each feature; push to the private GitHub repo.
+- Never use emojis anywhere you write: UI, icons, default values, seed data, placeholders, illustrations, landing page. Use Font Awesome (`@fortawesome/react-fontawesome` with `@fortawesome/free-solid-svg-icons`, already in apps/web) or lucide icons instead. Only content people type themselves (messages, reactions, statuses) may contain emojis.
 
 ## Commands
 - Every shell needs Node 24: `. ~/.nvm/nvm.sh && nvm use 24`.

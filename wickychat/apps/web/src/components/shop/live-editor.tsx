@@ -1,4 +1,6 @@
 'use client'
+import { faBolt, faCheck, faTriangleExclamation } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { type ItemKind, LIVE_STARTERS, MAX_LIVE_CODE } from '@quid/shared'
 import { Switch } from '@quid/ui'
 import { useEffect, useRef, useState } from 'react'
@@ -57,7 +59,8 @@ export function LiveEditor({
           }
         />
         <label htmlFor={`live-${kind}`}>
-          ⚡ Live code (HTML, CSS and JavaScript, anything you want)
+          <FontAwesomeIcon icon={faBolt} className="mr-1 text-[12px] text-warning" />
+          Live code (HTML, CSS and JavaScript, anything you want)
         </label>
       </div>
       {value != null && (
@@ -91,20 +94,23 @@ export function LiveEditor({
             </p>
           </div>
           {error ? (
-            <p className="text-xs text-danger">⚠️ Your script crashed: {error}</p>
+            <p className="text-xs text-danger">
+              <FontAwesomeIcon icon={faTriangleExclamation} className="mr-1" />
+              Your script crashed: {error}
+            </p>
           ) : (
-            <p className="text-xs text-success">✓ Running</p>
+            <p className="text-xs text-success">
+              <FontAwesomeIcon icon={faCheck} className="mr-1" />
+              Running
+            </p>
           )}
           <p className="text-2xs text-fg-subtle">
             Its a full little web page that sits{' '}
-            {kind === 'decoration' || kind === 'effect' || kind === 'message_effect'
-              ? 'on top of'
-              : 'behind'}{' '}
-            your cosmetic. Use canvas, SVG, CSS animations, whatever. <code>wicky.dark</code> tells
-            you if dark mode is on and <code>wicky.reducedMotion</code> if someone wants less motion
-            (please respect it). Add image puts your own pictures in. It runs in a locked sandbox,
-            so no internet, no clicking and nothing outside your cosmetic. A teacher checks it
-            first.
+            {kind === 'decoration' || kind === 'effect' ? 'on top of' : 'behind'} your cosmetic. Use
+            canvas, SVG, CSS animations, whatever. <code>wicky.dark</code> tells you if dark mode is
+            on and <code>wicky.reducedMotion</code> if someone wants less motion (please respect
+            it). Add image puts your own pictures in. It runs in a locked sandbox, so no internet,
+            no clicking and nothing outside your cosmetic. A teacher checks it first.
           </p>
         </>
       )}

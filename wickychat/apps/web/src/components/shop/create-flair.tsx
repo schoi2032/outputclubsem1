@@ -1,14 +1,18 @@
 'use client'
 import {
+  faCheck,
+  faPalette,
+  faPuzzlePiece,
+  faTriangleExclamation,
+} from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+import {
   type Attachment,
-  COSMETIC_PRICE,
-  CREATOR_SHARE,
   codeFields,
   codeToSpec,
   FLAIR,
   FLAIR_LABEL,
   flairCssTargets,
-  MESSAGE_MOTIONS,
   NAME_ANIMS,
   PROFILE_FONTS,
   parseSpec,
@@ -64,13 +68,6 @@ const CSS_START: Record<Exclude<SpecKind, 'sound_pack'>, string> = {
 &::after {
   content: " 👑";
 }`,
-  message_effect: `& {
-  animation: jelly 0.6s;
-}
-@keyframes jelly {
-  30% { transform: scale(1.04, 0.96); }
-  60% { transform: scale(0.98, 1.02); }
-}`,
   reaction_skin: `& {
   border-radius: 6px;
   transform: rotate(-3deg);
@@ -86,7 +83,6 @@ const CSS_START: Record<Exclude<SpecKind, 'sound_pack'>, string> = {
 const HINT: Record<SpecKind, string> = {
   bubble: 'Pick colours, a border and a pattern for the bubble behind messages.',
   name_effect: 'Pick up to 4 colours and how they move.',
-  message_effect: 'Pick up to 4 emoji and how they fly out when a message shows up.',
   typing:
     'Pick 1 to 3 emoji or symbols and what it says, than style the words with colours, gradients, fonts and a pill.',
   reaction_skin: 'Colours for the reaction pills under messages.',
@@ -104,12 +100,6 @@ const ANIM_LABEL: Record<string, string> = {
   wave: 'Wave',
   glitch: 'Glitch',
   fire: 'Fire',
-  burst: 'Burst out',
-  rain: 'Rain down',
-  float: 'Float up',
-  confetti: 'Paper confetti',
-  shake: 'Shake the message',
-  pop: 'Pop in',
   bounce: 'Bounce',
   spin: 'Spin',
   blink: 'Blink',
@@ -192,7 +182,7 @@ function Toggle({
   onChange,
 }: {
   id: string
-  label: string
+  label: React.ReactNode
   checked: boolean
   onChange: (v: boolean) => void
 }) {
@@ -208,20 +198,20 @@ export function CreateFlair({
   kind,
   availability,
   availabilityBody,
-  isPublic,
   onDone,
+  simple,
 }: {
   kind: SpecKind
   availability: React.ReactNode
   availabilityBody: Record<string, unknown>
-  isPublic: boolean
   onDone?: () => void
+  simple?: boolean
 }) {
   const { org, api } = useOrgContext()
   const qc = useQueryClient()
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
-  const [price, setPrice] = useState(120)
+  const [price, _setPrice] = useState(120)
   const [saving, setSaving] = useState(false)
 
   const [colors, setColors] = useState(['#ff5cc8', '#5ec8ff'])
@@ -229,7 +219,6 @@ export function CreateFlair({
     kind === 'name_effect' ? 'shimmer' : kind === 'typing' ? 'bounce' : 'none',
   )
   const [speed, setSpeed] = useState(1)
-  const [motion, setMotion] = useState<string>('burst')
   const [emoji, setEmoji] = useState(kind === 'typing' ? '⭐ ⭐ ⭐' : '🎉 ✨')
   const [accent, setAccent] = useState('#8052ff')
   const [useAccent, setUseAccent] = useState(false)
@@ -257,40 +246,34 @@ export function CreateFlair({
   const spec: unknown =
     kind === 'name_effect'
       ? { colors, anim, speed }
-      : kind === 'message_effect'
+      : kind === 'typing'
         ? {
-            motion,
-            particles: glyphs(emoji, 4),
-            ...(motion === 'glow' && { color: accent }),
+            glyphs: glyphs(emoji, 3),
+            anim,
+            ...(useAccent && { color: accent }),
+            ...(phrase.trim().length >= 2 && { phrase: phrase.trim() }),
+            ...(useWords && { textColors: wordColors, textAnim: wordAnim }),
+            ...(font !== 'default' && { font }),
+            ...(bold && { bold }),
+            ...(italic && { italic }),
+            ...(size !== 'normal' && { size }),
+            ...(usePill && { bg: pillBg, ...(usePillBorder && { border: pillBorder }) }),
           }
-        : kind === 'typing'
-          ? {
-              glyphs: glyphs(emoji, 3),
-              anim,
-              ...(useAccent && { color: accent }),
-              ...(phrase.trim().length >= 2 && { phrase: phrase.trim() }),
-              ...(useWords && { textColors: wordColors, textAnim: wordAnim }),
-              ...(font !== 'default' && { font }),
-              ...(bold && { bold }),
-              ...(italic && { italic }),
-              ...(size !== 'normal' && { size }),
-              ...(usePill && { bg: pillBg, ...(usePillBorder && { border: pillBorder }) }),
-            }
-          : kind === 'reaction_skin'
-            ? { bg: colors.slice(0, 2), border, text, shape, glow }
-            : kind === 'mention_style'
-              ? { bg: colors.slice(0, 2), text, shape, glow }
-              : kind === 'bubble'
-                ? {
-                    bg: colors.slice(0, 3),
-                    text,
-                    border: borderStyle === 'none' ? null : border,
-                    borderStyle,
-                    shape,
-                    pattern,
-                    anim,
-                  }
-                : null
+        : kind === 'reaction_skin'
+          ? { bg: colors.slice(0, 2), border, text, shape, glow }
+          : kind === 'mention_style'
+            ? { bg: colors.slice(0, 2), text, shape, glow }
+            : kind === 'bubble'
+              ? {
+                  bg: colors.slice(0, 3),
+                  text,
+                  border: borderStyle === 'none' ? null : border,
+                  borderStyle,
+                  shape,
+                  pattern,
+                  anim,
+                }
+              : null
   const [code, setCode] = useState<string | null>(null)
   const [css, setCss] = useState<string | null>(null)
   const [live, setLive] = useState<string | null>(null)
@@ -316,10 +299,6 @@ export function CreateFlair({
       setColors(x.colors)
       setAnim(x.anim)
       setSpeed(x.speed)
-    } else if (kind === 'message_effect') {
-      setMotion(x.motion)
-      setEmoji(x.particles.join(' '))
-      if (x.color) setAccent(x.color)
     } else if (kind === 'typing') {
       setEmoji(x.glyphs.join(' '))
       setAnim(x.anim)
@@ -425,15 +404,19 @@ export function CreateFlair({
           )}
         </Field>
 
-        {kind !== 'sound_pack' && (
+        {kind !== 'sound_pack' && !simple && (
           <div className="flex flex-wrap items-center gap-2">
             <div className="inline-flex rounded-lg border border-border p-0.5 text-[13px]">
               {(
                 [
-                  ['form', '🧩 Form'],
-                  ['code', '</> Code'],
+                  [
+                    'form',
+                    <FontAwesomeIcon key="i" icon={faPuzzlePiece} className="mr-1.5 text-[12px]" />,
+                    'Form',
+                  ],
+                  ['code', null, '</> Code'],
                 ] as const
-              ).map(([m, label]) => (
+              ).map(([m, icon, label]) => (
                 <button
                   key={m}
                   type="button"
@@ -453,6 +436,7 @@ export function CreateFlair({
                       : 'text-fg-muted hover:text-fg',
                   )}
                 >
+                  {icon}
                   {label}
                 </button>
               ))}
@@ -504,9 +488,15 @@ export function CreateFlair({
               className="w-full rounded-lg border border-border bg-bg-subtle p-3 font-mono text-[13px] leading-relaxed outline-none focus:border-accent"
             />
             {coded && 'error' in coded ? (
-              <p className="text-xs text-danger">⚠️ {coded.error}</p>
+              <p className="text-xs text-danger">
+                <FontAwesomeIcon icon={faTriangleExclamation} className="mr-1" />
+                {coded.error}
+              </p>
             ) : (
-              <p className="text-xs text-success">✓ Looks good</p>
+              <p className="text-xs text-success">
+                <FontAwesomeIcon icon={faCheck} className="mr-1" />
+                Looks good
+              </p>
             )}
             <p className="text-2xs text-fg-subtle">
               One setting per line, like <code>anim: bounce</code>. Lists go with spaces between (
@@ -650,27 +640,7 @@ export function CreateFlair({
               </Field>
             )}
 
-            {kind === 'message_effect' && (
-              <Field label="Motion">
-                {(p) => (
-                  <Select
-                    {...p}
-                    className="w-auto"
-                    value={motion}
-                    onChange={(e) => setMotion(e.target.value)}
-                  >
-                    {MESSAGE_MOTIONS.map((x) => (
-                      <option key={x} value={x}>
-                        {ANIM_LABEL[x] ?? x}
-                      </option>
-                    ))}
-                  </Select>
-                )}
-              </Field>
-            )}
-
-            {(kind === 'typing' ||
-              (kind === 'message_effect' && ['burst', 'rain', 'float'].includes(motion))) && (
+            {kind === 'typing' && (
               <Field
                 label={
                   kind === 'typing'
@@ -690,7 +660,7 @@ export function CreateFlair({
               </Field>
             )}
 
-            {(kind === 'typing' || (kind === 'message_effect' && motion === 'glow')) && (
+            {kind === 'typing' && (
               <div className="flex items-center gap-3">
                 {kind === 'typing' && (
                   <Toggle
@@ -871,32 +841,19 @@ export function CreateFlair({
               ))}
 
             {availability}
-            {isPublic && (
-              <Field
-                label="Price"
-                hint={`${COSMETIC_PRICE.min}–${COSMETIC_PRICE.max} coins. You get ${Math.round(CREATOR_SHARE * 100)}% of every sale.`}
-              >
-                {(p) => (
-                  <Input
-                    {...p}
-                    type="number"
-                    min={COSMETIC_PRICE.min}
-                    max={COSMETIC_PRICE.max}
-                    value={price}
-                    onChange={(e) => setPrice(Number(e.target.value))}
-                    className="w-32"
-                  />
-                )}
-              </Field>
-            )}
           </>
         )}
 
-        {kind !== 'sound_pack' && (
+        {kind !== 'sound_pack' && !simple && (
           <div className="flex flex-col gap-1.5 rounded-lg border border-border p-3">
             <Toggle
               id="cf-css"
-              label="🎨 Custom CSS (go wild, anything you can do with CSS)"
+              label={
+                <>
+                  <FontAwesomeIcon icon={faPalette} className="mr-1.5 text-[12px]" />
+                  Custom CSS (go wild, anything you can do with CSS)
+                </>
+              }
               checked={css != null}
               onChange={(on) => setCss(on ? CSS_START[kind] : null)}
             />
@@ -915,9 +872,15 @@ export function CreateFlair({
                   className="w-full rounded-lg border border-border bg-bg-subtle p-3 font-mono text-[12px] leading-relaxed outline-none focus:border-accent"
                 />
                 {cssError ? (
-                  <p className="text-xs text-danger">⚠️ {cssError}</p>
+                  <p className="text-xs text-danger">
+                    <FontAwesomeIcon icon={faTriangleExclamation} className="mr-1" />
+                    {cssError}
+                  </p>
                 ) : (
-                  <p className="text-xs text-success">✓ Working, check the preview</p>
+                  <p className="text-xs text-success">
+                    <FontAwesomeIcon icon={faCheck} className="mr-1" />
+                    Working, check the preview
+                  </p>
                 )}
                 <p className="text-2xs text-fg-subtle">
                   It goes on top of the look above. Target {flairCssTargets(kind)}. You can use
@@ -932,7 +895,9 @@ export function CreateFlair({
           </div>
         )}
 
-        {kind !== 'sound_pack' && <LiveEditor kind={kind} value={live} onChange={setLive} />}
+        {kind !== 'sound_pack' && !simple && (
+          <LiveEditor kind={kind} value={live} onChange={setLive} />
+        )}
 
         <p className="text-xs text-fg-subtle">
           {kind === 'sound_pack'

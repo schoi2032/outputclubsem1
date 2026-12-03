@@ -10,7 +10,6 @@ type UserRow = Pick<
   namePlate?: string | null
   chatBubble?: string | null
   nameEffect?: string | null
-  messageEffect?: string | null
   typingStyle?: string | null
   reactionSkin?: string | null
   mentionStyle?: string | null
@@ -30,7 +29,6 @@ export const userCols = {
   namePlate: users.namePlate,
   chatBubble: users.chatBubble,
   nameEffect: users.nameEffect,
-  messageEffect: users.messageEffect,
   typingStyle: users.typingStyle,
   reactionSkin: users.reactionSkin,
   mentionStyle: users.mentionStyle,
@@ -57,7 +55,6 @@ export function toUserSummary(u: UserRow): UserSummary {
     namePlate: u.namePlate ?? null,
     chatBubble: u.chatBubble ?? null,
     nameEffect: u.nameEffect ?? null,
-    messageEffect: u.messageEffect ?? null,
     typingStyle: u.typingStyle ?? null,
     reactionSkin: u.reactionSkin ?? null,
     mentionStyle: u.mentionStyle ?? null,

@@ -19,8 +19,6 @@ import type { AppContext } from '../../core/context'
 import { badRequest, forbidden, notFound } from '../../core/errors'
 import { type App, orgIdParams, orgParams } from '../../core/http'
 import { check, getChannelAccess, requireChannel } from '../channels/service'
-import { payForReaction } from '../coins/earn'
-import { coinsForMessage } from '../coins/service'
 import { canUseSticker } from '../coins/sticker-lookup'
 import { enqueueOutgoingWebhooks } from '../integrations/outgoing'
 import {
@@ -139,8 +137,6 @@ export async function messageRoutes(app: App, ctx: AppContext) {
         },
         swears,
       )
-      // Editing a swear into a message still costs coins (but edits never earn any).
-      if (swears) await coinsForMessage(ctx, scope.userId, true)
       const message = await serializeMessage(ctx, scope.userId, updated!)
       await ctx.bus.publish(topics.channel(row.channelId), {
         type: 'message.updated',
@@ -228,8 +224,6 @@ export async function messageRoutes(app: App, ctx: AppContext) {
             .insert(reactions)
             .values({ messageId: row.id, userId: scope.userId, orgId: scope.orgId, emoji })
             .onConflictDoNothing()
-          // People reacting to what you post earns you a coin or two.
-          await payForReaction(ctx, row.id, scope.userId)
         } else {
           await ctx.db
             .delete(reactions)

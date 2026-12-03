@@ -436,8 +436,6 @@ export interface ProfileStyle {
   theme?: [string, string]
   /** Solid background colour for the card (text colour adjusts to stay readable). */
   cardBg?: string
-  /** guns.lol username, shown as a link under Connections. */
-  gunslol?: string
 }
 
 const HEX = /^#[0-9a-fA-F]{6}$/
@@ -460,13 +458,6 @@ export function cleanProfileStyle(raw: unknown): ProfileStyle {
     if (c.length === 2) out.theme = [c[0]!, c[1]!]
   }
   if (typeof r.cardBg === 'string' && HEX.test(r.cardBg)) out.cardBg = r.cardBg
-  if (typeof r.gunslol === 'string') {
-    const name = r.gunslol
-      .trim()
-      .replace(/^(https?:\/\/)?(www\.)?guns\.lol\//i, '')
-      .replace(/^@/, '')
-    if (/^[A-Za-z0-9_.-]{1,32}$/.test(name)) out.gunslol = name
-  }
   return out
 }
 
@@ -1278,6 +1269,12 @@ export const BADGES: BadgeDef[] = [
   { id: 'rich', emoji: '🪙', name: 'Coin collector', how: 'Have 1,000 Wicky Coins at once' },
   { id: 'quiz', emoji: '🧠', name: 'Quiz whiz', how: 'Answer 10 quiz questions right' },
   { id: 'early', emoji: '🐣', name: 'Early bird', how: 'Joined WickyChat in its first month' },
+  {
+    id: 'developer',
+    emoji: '🛠️',
+    name: 'Developer',
+    how: 'Helped build and test WickyChat before it launched',
+  },
 ]
 export const badgeById = (id: string) => BADGES.find((b) => b.id === id)
 export const MANUAL_BADGES = BADGES.filter((b) => b.manual).map((b) => b.id)

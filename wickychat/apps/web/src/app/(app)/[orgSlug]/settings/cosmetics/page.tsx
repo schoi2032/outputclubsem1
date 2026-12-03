@@ -1,4 +1,6 @@
 'use client'
+import { faGem, faLock } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 /**
  * WickyChat: teachers review student-made cosmetics before they go on sale, and can take
  * approved ones down again.
@@ -9,7 +11,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Palette } from 'lucide-react'
 import { useState } from 'react'
 import { useOrgContext } from '@/components/org-context'
-import { NamePlate } from '@/components/profile/cosmetics-fx'
+import { NamePlate, ProfileEffect } from '@/components/profile/cosmetics-fx'
 import { SettingsTitle } from '@/components/settings-ui'
 import { FlairPreview } from '@/components/shop/flair-preview'
 import { ThemeSwatch } from '@/components/shop/theme-swatch'
@@ -43,7 +45,11 @@ function Row({ c, onDone, live }: { c: Cosmetic; onDone: () => void; live?: bool
           </span>
         ) : c.kind === 'theme' ? (
           <ThemeSwatch css={c.css ?? ''} className="w-28" />
-        ) : c.kind === 'effect' || c.kind === 'plate' ? (
+        ) : c.kind === 'effect' ? (
+          <span className="relative isolate block h-40 w-28 overflow-hidden rounded-md bg-gradient-to-b from-[#3b2a6b] to-[#1b1530]">
+            <ProfileEffect value={c.value} />
+          </span>
+        ) : c.kind === 'plate' ? (
           <span className="relative isolate block h-20 w-28 overflow-hidden rounded-md bg-bg-muted">
             <NamePlate value={c.value} />
           </span>
@@ -77,14 +83,25 @@ function Row({ c, onDone, live }: { c: Cosmetic; onDone: () => void; live?: bool
         <p className="font-semibold">
           {c.name}{' '}
           <span className="font-normal text-fg-subtle">
-            {c.visibility === 'private' ? '· 🔒 Private (not sold)' : `· 🪙 ${c.price}`}
-            {c.stock != null && ` · 💎 limited to ${c.stock}`}
+            {c.visibility === 'private' ? (
+              <>
+                · <FontAwesomeIcon icon={faLock} className="text-[11px]" /> Private
+              </>
+            ) : (
+              '· Free in the Shop'
+            )}
+            {c.stock != null && (
+              <>
+                {' '}
+                · <FontAwesomeIcon icon={faGem} className="text-[11px]" /> limited to {c.stock}
+              </>
+            )}
           </span>
         </p>
         {c.description && <p className="text-fg-muted">{c.description}</p>}
         <p className="mt-0.5 text-xs text-fg-subtle">
           by {displayName(c.creator)} · {relative(c.createdAt)}
-          {live && ` · ${c.sales} sold`}
+          {live && ` · ${c.sales} got it`}
         </p>
         {c.kind === 'theme' && c.css && (
           <details className="mt-1.5">
@@ -135,7 +152,7 @@ export default function CosmeticsReview() {
     <>
       <SettingsTitle
         title="Cosmetics review"
-        description="Students can make their own avatar decorations and app themes (CSS) and sell them for Wicky Coins. Check each one is appropriate and is their own art (nothing copied from Discord, games or other apps) before approving."
+        description="Students can make their own avatar decorations and app themes (CSS) and share them in the Shop for free. Check each one is appropriate and is their own art (nothing copied from Discord, games or other apps) before approving."
       />
       <h2 className="mb-2 text-[15px] font-semibold">Waiting for review</h2>
       {pending.isLoading ? (

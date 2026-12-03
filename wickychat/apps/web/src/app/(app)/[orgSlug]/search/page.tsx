@@ -1,4 +1,6 @@
 'use client'
+import { faFaceGrimace, faMagnifyingGlass } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { SearchResults } from '@quid/shared'
 import { Avatar, Button, cn, EmptyState, Kbd, Skeleton } from '@quid/ui'
 import { useInfiniteQuery } from '@tanstack/react-query'
@@ -131,14 +133,14 @@ function SearchInner() {
             </div>
           ) : res.isError ? (
             <EmptyState
-              emoji="😬"
+              emoji={<FontAwesomeIcon icon={faFaceGrimace} />}
               title="Search tripped over something"
               description="Give it another go in a sec."
               action={<Button onClick={() => res.refetch()}>Try again</Button>}
             />
           ) : nothing ? (
             <EmptyState
-              emoji="🔍"
+              emoji={<FontAwesomeIcon icon={faMagnifyingGlass} />}
               title={`Nothing turned up for "${q}"`}
               description="Check the spelling or try fewer words. Private conversations you're not part of are never searched."
             />

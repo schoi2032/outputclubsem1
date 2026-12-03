@@ -1,3 +1,5 @@
+import { config } from '@fortawesome/fontawesome-svg-core'
+import '@fortawesome/fontawesome-svg-core/styles.css'
 import { DEFAULT_ACCENT } from '@quid/shared'
 import { GeistMono } from 'geist/font/mono'
 import { GeistSans } from 'geist/font/sans'
@@ -6,11 +8,13 @@ import { Providers } from '@/components/providers'
 import { profileFontVariables } from '@/lib/profile-fonts'
 import './globals.css'
 
+config.autoAddCss = false
+
 export const metadata: Metadata = {
   title: { default: 'WickyChat', template: '%s · WickyChat' },
   description: 'WickyChat, the school chat for Chadwick International. Made by Output Club.',
   icons: { icon: '/icon.svg' },
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://wickychat.vercel.app'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'https://wickychat.org'),
 }
 
 export const viewport: Viewport = {

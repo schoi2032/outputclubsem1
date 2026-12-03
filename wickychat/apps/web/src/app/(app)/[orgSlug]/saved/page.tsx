@@ -1,4 +1,6 @@
 'use client'
+import { faBookmark, faClock } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { Message, Reminder } from '@quid/shared'
 import {
   Button,
@@ -43,7 +45,7 @@ function SavedList() {
   if (!q.data?.length)
     return (
       <EmptyState
-        emoji="🔖"
+        emoji={<FontAwesomeIcon icon={faBookmark} />}
         title="Your stash is empty"
         description="Tap the bookmark on any message to save it for later. Only you can see what’s here."
       />
@@ -222,7 +224,7 @@ function Reminders() {
         <Skeleton className="h-32" />
       ) : !q.data?.length ? (
         <EmptyState
-          emoji="⏰"
+          emoji={<FontAwesomeIcon icon={faClock} />}
           title="Nothing to nag you about"
           description="Set one above, or from any message’s menu. Future you says thanks."
         />

@@ -3,7 +3,14 @@
  * background behind a name). Values are Shop item ids (`e-snow`, `p-ocean`) or student-made
  * ones (`u:<id>|i:<image file id>`).
  */
-import { bubbleById, customImageFile, effectById } from '@quid/shared'
+import {
+  bubbleById,
+  customImageFile,
+  type EffectSpec,
+  effectById,
+  effectSpecFromValue,
+} from '@quid/shared'
+import { useCosmeticsOn } from '@quid/ui'
 import { LiveLayer } from './live-layer'
 
 const CONFETTI = ['#ff5c8a', '#ffd23f', '#3bceac', '#5b6ee8', '#ff8c42']
@@ -16,8 +23,80 @@ const rand = (i: number, salt: number) => {
 
 const fileUrl = (id: string) => `/api/files/${id}/content?inline=1`
 
+const slots = (n: number) => Array.from({ length: n }, (_, i) => i)
+
+const BASE_TIME: Record<EffectSpec['motion'], number> = {
+  fall: 6,
+  rise: 6,
+  drift: 5,
+  twinkle: 3,
+  swirl: 4,
+  bounce: 2.4,
+  zoom: 3,
+}
+
+export function EffectSpecLayer({
+  spec,
+  src = fileUrl,
+  children,
+}: {
+  spec: EffectSpec
+  src?: (id: string) => string
+  children?: React.ReactNode
+}) {
+  const parts: ({ img: string } | { text: string })[] = [
+    ...spec.particles.map((text) => ({ text })),
+    ...spec.images.map((img) => ({ img })),
+  ]
+  const t = BASE_TIME[spec.motion] / spec.speed
+  return (
+    <div
+      className={`q-fx q-fx-m-${spec.motion} q-fx-glow-${spec.glow}`}
+      style={{ '--fx-tint': spec.tint } as React.CSSProperties}
+      aria-hidden="true"
+    >
+      {spec.overlay && (
+        <i className="q-fx-over" style={{ backgroundImage: `url("${src(spec.overlay)}")` }} />
+      )}
+      {parts.length > 0 &&
+        slots(spec.amount).map((n) => {
+          const p = parts[n % parts.length]!
+          return (
+            <span
+              key={n}
+              style={
+                {
+                  '--x': `${Math.round(rand(n, 1) * 92)}%`,
+                  '--y': `${Math.round(rand(n, 2) * 85)}%`,
+                  '--d': `${(rand(n, 3) * t).toFixed(2)}s`,
+                  '--t': `${(t * (0.8 + rand(n, 4) * 0.5)).toFixed(2)}s`,
+                  '--s': `${Math.round(spec.size * (0.7 + rand(n, 5) * 0.6))}px`,
+                } as React.CSSProperties
+              }
+            >
+              {'img' in p ? (
+                <i className="q-fx-pic" style={{ backgroundImage: `url("${src(p.img)}")` }} />
+              ) : (
+                p.text
+              )}
+            </span>
+          )
+        })}
+      {children}
+    </div>
+  )
+}
+
 export function ProfileEffect({ value }: { value?: string | null }) {
-  if (!value) return null
+  const on = useCosmeticsOn()
+  if (!value || !on) return null
+  const spec = effectSpecFromValue(value)
+  if (spec)
+    return (
+      <EffectSpecLayer spec={spec}>
+        <LiveLayer kind="effect" value={value} front pad={0} />
+      </EffectSpecLayer>
+    )
   const img = customImageFile(value)
   if (img)
     return (
@@ -63,7 +142,8 @@ export function ProfileEffect({ value }: { value?: string | null }) {
  * `relative isolate overflow-hidden`.
  */
 export function NamePlate({ value }: { value?: string | null }) {
-  if (!value) return null
+  const on = useCosmeticsOn()
+  if (!value || !on) return null
   const img = customImageFile(value)
   if (img)
     return (

@@ -1,9 +1,8 @@
 /**
- * WickyChat: what students can put in their crates and bundles: their own approved cosmetics
- * that are for sale, and Shop items (seasonal ones only while their event is on).
+ * WickyChat: what students can put in their bundles: only their own approved public cosmetics.
  */
 import { cosmetics } from '@quid/db'
-import { builtinItem, sellableBuiltin } from '@quid/shared'
+import { builtinItem } from '@quid/shared'
 import { and, eq, inArray } from 'drizzle-orm'
 import type { OrgScope } from '../../core/auth'
 import type { AppContext } from '../../core/context'
@@ -18,10 +17,7 @@ export const isItemId = (s: string) => CUSTOM_ITEM.test(s) || !!builtinItem(s)
 
 export async function checkContents(db: Db | Tx, scope: OrgScope, items: string[], what: string) {
   for (const i of items) {
-    if (CUSTOM_ITEM.test(i)) continue
-    if (!builtinItem(i)) throw badRequest(`Unknown item: ${i}`)
-    if (!sellableBuiltin(i))
-      throw badRequest(`Seasonal items can only go in a ${what} while their event is on.`)
+    if (!CUSTOM_ITEM.test(i)) throw badRequest(`A ${what} can only hold things students made.`)
   }
   const ids = items.map((i) => CUSTOM_ITEM.exec(i)?.[1]).filter((x): x is string => !!x)
   if (!ids.length) return
@@ -38,11 +34,8 @@ export async function checkContents(db: Db | Tx, scope: OrgScope, items: string[
       ),
     )
   if (mine.length !== ids.length)
-    throw badRequest(
-      `A ${what} can hold Shop items and your own approved cosmetics that are for sale, not other people's.`,
-    )
+    throw badRequest(`A ${what} can only hold your own approved cosmetics, not other people's.`)
 }
 
-/** Seasonal Shop items in it whose event is over: it can't be sold until the event is back. */
-export const outOfSeason = (items: string[]) =>
-  items.filter((i) => !CUSTOM_ITEM.test(i) && !sellableBuiltin(i))
+/** Built-in items in it. They're not given out any more. */
+export const outOfSeason = (items: string[]) => items.filter((i) => !CUSTOM_ITEM.test(i))

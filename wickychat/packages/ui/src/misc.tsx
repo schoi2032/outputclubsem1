@@ -32,7 +32,7 @@ export function EmptyState({
 }: {
   icon?: React.ReactNode
   /** A friendly emoji shown in a hand-drawn bubble; takes the place of `icon`. */
-  emoji?: string
+  emoji?: React.ReactNode
   /** Room for a custom SVG or image; takes the place of `emoji` and `icon`. */
   illustration?: React.ReactNode
   title: React.ReactNode

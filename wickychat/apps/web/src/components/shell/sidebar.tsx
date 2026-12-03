@@ -1,4 +1,7 @@
 'use client'
+import type { IconDefinition } from '@fortawesome/fontawesome-svg-core'
+import { faComments, faHand, faPenToSquare, faPuzzlePiece } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { Channel } from '@quid/shared'
 import { can } from '@quid/shared'
 import {
@@ -28,6 +31,8 @@ import {
   ListTodo,
   Lock,
   Megaphone,
+  MessagesSquare,
+  NotebookPen,
   PenSquare,
   Plus,
   Search,
@@ -40,12 +45,12 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 import { NamePlate } from '@/components/profile/cosmetics-fx'
-import { channelTitle, dmPartner, isDirect } from '@/lib/channels'
+import { channelTitle, dmPartner, isDirect, isNoteToSelf } from '@/lib/channels'
 import { usePreference } from '@/lib/preferences'
 import { useReminders, useTasks } from '@/lib/productivity'
 import { useChannels, useDepartments, useDrafts, usePresence, useTeams } from '@/lib/queries'
 import { CreateChannelDialog } from '../dialogs/create-channel-dialog'
-import { NewMessageDialog } from '../dialogs/new-message-dialog'
+import { NewMessageDialog, useOpenNotes } from '../dialogs/new-message-dialog'
 import { useOrgContext } from '../org-context'
 import { PluginsSidebarItems } from '../plugins/sidebar-section'
 import { useVoiceRooms } from '../voice-rooms/voice-room-provider'
@@ -116,10 +121,10 @@ function Section({
 }
 
 /** Decorative, so section names stay plain for screen readers and tests. */
-function SectionEmoji({ children }: { children: string }) {
+function SectionEmoji({ icon }: { icon: IconDefinition }) {
   return (
     <span aria-hidden="true" className="text-[11px] leading-none">
-      {children}
+      <FontAwesomeIcon icon={icon} />
     </span>
   )
 }
@@ -132,7 +137,7 @@ function ChannelRow({ c }: { c: Channel }) {
   const m = c.membership
   const unread = !!m && m.unreadCount > 0 && !m.muted
   const mentions = m?.mentionCount ?? 0
-  const partner = c.kind === 'dm' ? dmPartner(c, me.id) : undefined
+  const partner = c.kind === 'dm' && !isNoteToSelf(c, me.id) ? dmPartner(c, me.id) : undefined
   const voice = useVoiceRooms().activeRooms.find((r) => r.channelId === c.id)
   const compact = usePreference('density') === 'compact'
 
@@ -160,6 +165,8 @@ function ChannelRow({ c }: { c: Channel }) {
         )}
       </span>
     )
+  } else if (c.kind === 'dm') {
+    icon = <FontAwesomeIcon icon={faPenToSquare} className="text-[13px] text-fg-subtle" />
   } else if (c.kind === 'group') {
     icon = (
       <span className="flex size-5 items-center justify-center rounded-[5px] bg-bg-emphasis text-2xs font-semibold text-fg-muted">
@@ -215,6 +222,7 @@ export function Sidebar() {
   const drafts = useDrafts(org.id)
   const [createOpen, setCreateOpen] = useState(false)
   const [dmOpen, setDmOpen] = useState(false)
+  const openNotes = useOpenNotes()
   // WickyChat: only admins (teachers) make channels; everyone joins the school automatically.
   const canCreate = can(org.role, 'channels.create')
   const isAdmin = org.role === 'owner' || org.role === 'admin'
@@ -282,6 +290,8 @@ export function Sidebar() {
     { href: `${base}/saved`, label: 'Later', icon: Bookmark, count: dueReminders },
     { href: `${base}/tasks`, label: 'My tasks', icon: ListTodo, count: openTasks },
     { href: `${base}/calendar`, label: 'Calendar', icon: CalendarDays },
+    { href: `${base}/notes`, label: 'Notes', icon: NotebookPen },
+    { href: `${base}/forum`, label: 'Forum', icon: MessagesSquare },
     { href: `${base}/office-hours`, label: 'Office hours', icon: Clock },
     ...(org.role !== 'guest' ? [{ href: `${base}/workflows`, label: 'Workflows', icon: Zap }] : []),
     {
@@ -385,7 +395,7 @@ export function Sidebar() {
               id={`${org.id}:channels`}
               tour="channels"
               title="Channels"
-              icon={<SectionEmoji>💬</SectionEmoji>}
+              icon={<SectionEmoji icon={faComments} />}
               action={
                 org.role !== 'guest' && (
                   <Menu>
@@ -468,14 +478,14 @@ export function Sidebar() {
               id={`${org.id}:plugins`}
               tour="plugins"
               title="Plugins"
-              icon={<SectionEmoji>🧩</SectionEmoji>}
+              icon={<SectionEmoji icon={faPuzzlePiece} />}
             >
               <PluginsSidebarItems />
             </Section>
             <Section
               id={`${org.id}:dms`}
               title="Direct messages"
-              icon={<SectionEmoji>👋</SectionEmoji>}
+              icon={<SectionEmoji icon={faHand} />}
               action={
                 <IconButton label="New message" size="sm" onClick={() => setDmOpen(true)}>
                   <Plus />
@@ -485,6 +495,20 @@ export function Sidebar() {
               {groups.direct.map((c) => (
                 <ChannelRow key={c.id} c={c} />
               ))}
+              {!groups.direct.some((c) => isNoteToSelf(c, me.id)) && (
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => void openNotes()}
+                    className="q-nav flex h-[30px] w-full items-center gap-2 rounded-md px-2 text-[13.5px] text-fg-subtle hover:bg-bg-muted hover:text-fg"
+                  >
+                    <span className="flex size-5 items-center justify-center text-[13px]">
+                      <FontAwesomeIcon icon={faPenToSquare} />
+                    </span>
+                    Note to self
+                  </button>
+                </li>
+              )}
               <li>
                 <button
                   type="button"

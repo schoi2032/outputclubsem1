@@ -1,4 +1,6 @@
 'use client'
+import { faHand } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Avatar } from '@quid/ui'
 import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -47,7 +49,10 @@ export function WelcomeCard({
     <section className="relative rounded-2xl border border-accent/25 bg-bg p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04)]">
       <div className="mb-2 flex items-center gap-2.5">
         <Avatar name={name} id={orgId} src={logoUrl} shape="square" size="md" />
-        <h3 className="text-[15px] font-semibold tracking-[-0.01em]">Welcome to {name} 👋</h3>
+        <h3 className="text-[15px] font-semibold tracking-[-0.01em]">
+          Welcome to {name}{' '}
+          <FontAwesomeIcon icon={faHand} className="text-[14px] text-accent-text" />
+        </h3>
       </div>
       <WelcomeText text={message} />
       {onDismiss && (

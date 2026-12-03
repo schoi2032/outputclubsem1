@@ -1,4 +1,6 @@
 'use client'
+import { faFire } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 /** WickyChat: badges and daily streak on a profile card. Teachers can give badges here. */
 import { BADGES, badgeById, MANUAL_BADGES, type ProfileStats } from '@quid/shared'
 import { Menu, MenuContent, MenuItem, MenuTrigger, Tooltip, toast } from '@quid/ui'
@@ -38,7 +40,8 @@ export function BadgesRow({ userId, canGive }: { userId: string; canGive?: boole
       {s.streak >= 2 && (
         <Tooltip content={`${s.streak}-day streak (best ${s.bestStreak})`}>
           <span className="rounded-md bg-[#ff7a1a]/15 px-1.5 py-0.5 text-2xs font-semibold text-[#d35f00]">
-            🔥 {s.streak}
+            <FontAwesomeIcon icon={faFire} className="mr-1" />
+            {s.streak}
           </span>
         </Tooltip>
       )}

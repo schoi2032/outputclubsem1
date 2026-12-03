@@ -1,5 +1,5 @@
 import { organizations, orgMemberships, users } from '@quid/db'
-import { specFromValue } from '@quid/shared'
+import { effectSpecFromValue, specFromValue } from '@quid/shared'
 import { and, eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { doc, makeApp, signUp } from './helpers'
@@ -28,13 +28,12 @@ async function person(name: string, role: 'admin' | 'member') {
 describe('chat flair', () => {
   it('built-in flair can be bought, worn, and shows on messages', async () => {
     const ana = await person('Ana', 'member')
-    for (const id of ['ne-gold', 'mf-confetti', 'ty-cat', 'rs-gold', 'ms-neon', 'sp-retro']) {
+    for (const id of ['ne-gold', 'ty-cat', 'rs-gold', 'ms-neon', 'sp-retro']) {
       const r = await ana.client.post(`/api/me/shop/${id}/buy`, {})
       expect(r.status, id).toBe(200)
     }
     const slots = [
       ['name_effect', 'ne-gold'],
-      ['message_effect', 'mf-confetti'],
       ['typing', 'ty-cat'],
       ['reaction_skin', 'rs-gold'],
       ['mention_style', 'ms-neon'],
@@ -48,11 +47,16 @@ describe('chat flair', () => {
     const wrong = await ana.client.put('/api/me/equip', { slot: 'typing', itemId: 'ne-gold' })
     expect(wrong.status).toBe(400)
 
-    const chans = (await ana.client.get(`${ana.base}/channels/mine`)).body as { id: string; name: string }[]
+    const chans = (await ana.client.get(`${ana.base}/channels/mine`)).body as {
+      id: string
+      name: string
+    }[]
     const general = chans.find((c) => c.name === 'general')!
-    const sent = await ana.client.post(`${ana.base}/channels/${general.id}/messages`, { body: doc('yo') })
+    const sent = await ana.client.post(`${ana.base}/channels/${general.id}/messages`, {
+      body: doc('yo'),
+    })
     expect(sent.body.author.nameEffect).toBe('ne-gold')
-    expect(sent.body.author.messageEffect).toBe('mf-confetti')
+    expect(sent.body.author.messageEffect).toBeUndefined()
     expect(sent.body.author.reactionSkin).toBe('rs-gold')
     expect(sent.body.author.mentionStyle).toBe('ms-neon')
     expect(sent.body.author.typingStyle).toBe('ty-cat')
@@ -97,13 +101,18 @@ describe('chat flair', () => {
     expect(bubble.status).toBe(201)
 
     for (const c of [made.body, bubble.body]) {
-      const r = await teacher.client.post(`${teacher.base}/cosmetics/${c.id}/review`, { approve: true })
+      const r = await teacher.client.post(`${teacher.base}/cosmetics/${c.id}/review`, {
+        approve: true,
+      })
       expect(r.status).toBe(200)
     }
 
     const bought = await buyer.client.post(`/api/me/shop/u:${made.body.id}/buy`, {})
     expect(bought.status).toBe(200)
-    const worn = await buyer.client.put('/api/me/equip', { slot: 'name_effect', itemId: `u:${made.body.id}` })
+    const worn = await buyer.client.put('/api/me/equip', {
+      slot: 'name_effect',
+      itemId: `u:${made.body.id}`,
+    })
     expect(worn.status).toBe(200)
     const value = worn.body.equippedFlair.name_effect as string
     expect(specFromValue('name_effect', value)).toEqual({
@@ -112,9 +121,51 @@ describe('chat flair', () => {
       speed: 1.5,
     })
     await buyer.client.post(`/api/me/shop/u:${bubble.body.id}/buy`, {})
-    const b = await buyer.client.put('/api/me/equip', { slot: 'bubble', itemId: `u:${bubble.body.id}` })
+    const b = await buyer.client.put('/api/me/equip', {
+      slot: 'bubble',
+      itemId: `u:${bubble.body.id}`,
+    })
     expect(specFromValue('bubble', b.body.equippedBubble)?.pattern).toBe('dots')
-    const notThere = await buyer.client.put('/api/me/equip', { slot: 'typing', itemId: `u:${made.body.id}` })
+    const notThere = await buyer.client.put('/api/me/equip', {
+      slot: 'typing',
+      itemId: `u:${made.body.id}`,
+    })
     expect(notThere.status).toBe(400)
+  })
+
+  it('profile effects can be made from emoji without an image', async () => {
+    const maker = await person('Fxmaker', 'member')
+    const teacher = await person('Fxteacher', 'admin')
+    const buyer = await person('Fxbuyer', 'member')
+    const empty = await maker.client.post(`${maker.base}/cosmetics`, {
+      kind: 'effect',
+      name: 'Nothing',
+      price: 50,
+      spec: { particles: [] },
+    })
+    expect(empty.status).toBe(400)
+    const stranger = await maker.client.post(`${maker.base}/cosmetics`, {
+      kind: 'effect',
+      name: 'Not mine',
+      price: 50,
+      spec: { particles: ['⭐'], images: ['00000000-0000-4000-8000-000000000001'] },
+    })
+    expect(stranger.status).toBe(400)
+    const made = await maker.client.post(`${maker.base}/cosmetics`, {
+      kind: 'effect',
+      name: 'Kitty Rain',
+      price: 60,
+      spec: { particles: ['🐱', '⭐'], motion: 'swirl', amount: 12, glow: 'all', tint: '#ff5cc8' },
+    })
+    expect(made.status).toBe(201)
+    expect(effectSpecFromValue(made.body.value)?.motion).toBe('swirl')
+    await teacher.client.post(`${teacher.base}/cosmetics/${made.body.id}/review`, { approve: true })
+    await buyer.client.post(`/api/me/shop/u:${made.body.id}/buy`, {})
+    const worn = await buyer.client.put('/api/me/equip', {
+      slot: 'effect',
+      itemId: `u:${made.body.id}`,
+    })
+    expect(worn.status).toBe(200)
+    expect(effectSpecFromValue(worn.body.equippedEffect)?.particles).toEqual(['🐱', '⭐'])
   })
 })

@@ -1,5 +1,6 @@
 'use client'
 import { specFromValue, typingText } from '@quid/shared'
+import { useCosmeticsOn } from '@quid/ui'
 import { TypingLine } from '@/components/profile/flair'
 import { displayName } from '@/lib/format'
 import { useAiStatus, useMembers } from '@/lib/queries'
@@ -21,8 +22,10 @@ export function TypingIndicator({
     const m = members.data?.find((x) => x.id === id)
     return m ? displayName(m).split(' ')[0] : id === assistant?.id ? 'Claude' : 'Someone'
   })
+  const on = useCosmeticsOn()
   const first = members.data?.find((x) => x.id === ids[0])
-  const custom = specFromValue('typing', first?.typingStyle)
+  const style = on ? first?.typingStyle : null
+  const custom = specFromValue('typing', style)
   const text =
     names.length === 0
       ? ''
@@ -33,7 +36,7 @@ export function TypingIndicator({
           : 'Several people are typing'
   return (
     <div className="flex h-5 items-center px-5 text-2xs text-fg-subtle" aria-live="polite">
-      {text && <TypingLine spec={custom} value={first?.typingStyle} text={text} />}
+      {text && <TypingLine spec={custom} value={style} text={text} />}
     </div>
   )
 }

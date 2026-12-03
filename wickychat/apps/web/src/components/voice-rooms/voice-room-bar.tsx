@@ -1,4 +1,6 @@
 'use client'
+import { faHand } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { VoiceRoomParticipant } from '@quid/shared'
 import {
   Avatar,
@@ -261,7 +263,12 @@ export function VoiceRoomBar() {
       {room.mode === 'stage' && listeners.length > 0 && (
         <>
           <p className="mt-3 mb-1.5 flex items-center gap-1.5 text-2xs font-medium text-fg-subtle uppercase">
-            Listeners {hands > 0 && <Badge tone="warning">{hands} ✋</Badge>}
+            Listeners{' '}
+            {hands > 0 && (
+              <Badge tone="warning">
+                {hands} <FontAwesomeIcon icon={faHand} />
+              </Badge>
+            )}
           </p>
           <ul className="flex flex-wrap gap-2">
             {listeners.map((p) => (

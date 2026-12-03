@@ -1,4 +1,6 @@
 'use client'
+import { faPuzzlePiece } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button, EmptyState } from '@quid/ui'
 import { BookOpen, Puzzle } from 'lucide-react'
 import Link from 'next/link'
@@ -55,7 +57,7 @@ function MemberView() {
       </p>
       {!plugins.length ? (
         <EmptyState
-          emoji="🧩"
+          emoji={<FontAwesomeIcon icon={faPuzzlePiece} />}
           title="No plugins here yet"
           description="Ask an owner or admin to add a few, like Polls or Reminders."
           action={

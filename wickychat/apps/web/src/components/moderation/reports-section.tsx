@@ -1,4 +1,6 @@
 'use client'
+import { faChampagneGlasses } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 /** WickyChat: messages students reported, for teachers (Settings → Rule breakers). */
 import type { MessageReport } from '@quid/shared'
 import { Avatar, Button, cn, Skeleton, toast } from '@quid/ui'
@@ -69,7 +71,14 @@ export function ReportsSection() {
         <Skeleton className="h-24" />
       ) : !list.length ? (
         <p className="rounded-lg border border-border px-3 py-4 text-center text-[13px] text-fg-subtle">
-          {status === 'open' ? 'No reports to look at. 🎉' : 'Nothing here yet.'}
+          {status === 'open' ? (
+            <>
+              No reports to look at.{' '}
+              <FontAwesomeIcon icon={faChampagneGlasses} className="text-accent-text" />
+            </>
+          ) : (
+            'Nothing here yet.'
+          )}
         </p>
       ) : (
         <ul className="divide-y divide-border rounded-lg border border-border">

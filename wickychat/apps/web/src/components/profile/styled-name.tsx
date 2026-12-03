@@ -1,6 +1,6 @@
 'use client'
 import type { UserSummary } from '@quid/shared'
-import { cn } from '@quid/ui'
+import { cn, useCosmeticsOn } from '@quid/ui'
 import { displayName } from '@/lib/format'
 import { nameFxFor } from './flair'
 import { LiveLayer } from './live-layer'
@@ -24,7 +24,9 @@ export function nameStyleProps(style: UserSummary['nameStyle'], className?: stri
 
 /** A person's display name in their chosen font and colour. */
 export function StyledName({ user, className }: { user: UserSummary; className?: string }) {
-  const fx = nameFxFor(user.nameEffect)
+  const on = useCosmeticsOn()
+  const fx = on ? nameFxFor(user.nameEffect) : null
+  if (!on) return <span className={className}>{displayName(user)}</span>
   if (fx) {
     const f = user.nameStyle?.font
     return (

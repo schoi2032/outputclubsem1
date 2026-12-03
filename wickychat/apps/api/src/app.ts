@@ -39,29 +39,16 @@ import { authRoutes } from './modules/auth/routes'
 import { callRoutes } from './modules/calls/routes'
 import { leaveAllCalls } from './modules/calls/service'
 import { channelRoutes } from './modules/channels/routes'
-import { achievementRoutes } from './modules/coins/achievements'
 import { artistRoutes } from './modules/coins/artists'
-import { auctionRoutes } from './modules/coins/auctions'
-import { bountyRoutes } from './modules/coins/bounties'
 import { bundleRoutes } from './modules/coins/bundles'
-import { classWarRoutes } from './modules/coins/classwar'
-import { crateRoutes } from './modules/coins/crates'
-import { duelRoutes } from './modules/coins/duels'
-import { earnRoutes } from './modules/coins/earn'
-import { economyRoutes } from './modules/coins/economy'
-import { flipRoutes } from './modules/coins/flip'
-import { investRoutes } from './modules/coins/invest'
-import { marketRoutes } from './modules/coins/market'
 import { profileRoutes } from './modules/coins/profile'
-import { questRoutes } from './modules/coins/quests'
 import { coinRoutes } from './modules/coins/routes'
 import { socialRoutes } from './modules/coins/social'
 import { stickerRoutes } from './modules/coins/stickers'
-import { tradeRoutes } from './modules/coins/trades'
-import { tradeUpRoutes } from './modules/coins/tradeup'
 import { connectedAppRoutes } from './modules/connected-apps/routes'
 import { expressionRoutes } from './modules/expressions/routes'
 import { fileRoutes } from './modules/files/routes'
+import { forumRoutes } from './modules/forum/routes'
 import { integrationRoutes } from './modules/integrations/routes'
 import { mediaRoutes } from './modules/media/routes'
 import { publicMeetingRoutes } from './modules/meetings/public-routes'
@@ -71,6 +58,7 @@ import { messageRoutes } from './modules/messages/routes'
 import { sendDueScheduled } from './modules/messages/scheduled'
 import { moderationRoutes } from './modules/moderation/routes'
 import { schoolModerationRoutes } from './modules/moderation/school'
+import { noteRoutes } from './modules/notes/routes'
 import { installEmailNotifications } from './modules/notifications/email'
 import { notificationRoutes } from './modules/notifications/routes'
 import { customizationRoutes } from './modules/orgs/customization'
@@ -84,6 +72,7 @@ import { searchRoutes } from './modules/search/routes'
 import { voiceRoomRoutes } from './modules/voice-rooms/routes'
 import { leaveAllRooms } from './modules/voice-rooms/service'
 import { registerGateway } from './ws/gateway'
+import { registerLiveKitProxy } from './ws/livekit-proxy'
 
 const BEARER_ONLY = ['/api/mcp', '/api/oauth/token', '/api/oauth/register', '/api/oauth/revoke']
 
@@ -189,7 +178,7 @@ export async function buildApp(config: Config, opts: BuildOptions = {}) {
     allowList: () => config.NODE_ENV === 'test',
   })
   await app.register(multipart, { limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 5 } })
-  await app.register(websocket, { options: { maxPayload: 64 * 1024 } })
+  await app.register(websocket, { options: { maxPayload: 1024 * 1024 } })
 
   if (config.NODE_ENV !== 'production') {
     await app.register(swagger, {
@@ -334,28 +323,17 @@ export async function buildApp(config: Config, opts: BuildOptions = {}) {
   await pollRoutes(app, ctx)
   await coinRoutes(app, ctx)
   await socialRoutes(app, ctx)
-  await marketRoutes(app, ctx)
-  await crateRoutes(app, ctx)
   await bundleRoutes(app, ctx)
-  await tradeRoutes(app, ctx)
   await profileRoutes(app, ctx)
-  await achievementRoutes(app, ctx)
-  await tradeUpRoutes(app, ctx)
-  await auctionRoutes(app, ctx)
-  await investRoutes(app, ctx)
-  await duelRoutes(app, ctx)
   await stickerRoutes(app, ctx)
-  await questRoutes(app, ctx)
-  await classWarRoutes(app, ctx)
-  await economyRoutes(app, ctx)
   await artistRoutes(app, ctx)
-  await flipRoutes(app, ctx)
-  await earnRoutes(app, ctx)
-  await bountyRoutes(app, ctx)
   await complianceRoutes(app, ctx)
   await pluginRoutes(app, ctx)
   await productivityRoutes(app, ctx)
+  await noteRoutes(app, ctx)
+  await forumRoutes(app, ctx)
   await registerGateway(app, ctx)
+  await registerLiveKitProxy(app, ctx)
 
   let stopPoller: (() => void) | null = null
   if (config.JOBS_POLL && config.NODE_ENV !== 'test') stopPoller = startPoller(ctx)

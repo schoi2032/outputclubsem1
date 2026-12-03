@@ -1,4 +1,6 @@
 'use client'
+import { faPhone } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { Call } from '@quid/shared'
 import { Avatar, Badge, Button, cn, EmptyState, Skeleton } from '@quid/ui'
 import { useInfiniteQuery } from '@tanstack/react-query'
@@ -122,7 +124,7 @@ export default function VoicePage() {
               <Skeleton className="h-40" />
             ) : list.length === 0 ? (
               <EmptyState
-                emoji="📞"
+                emoji={<FontAwesomeIcon icon={faPhone} />}
                 title="No calls yet"
                 description="Your call history will show up here once you start talking."
               />

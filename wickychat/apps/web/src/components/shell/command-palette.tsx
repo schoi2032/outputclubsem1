@@ -17,7 +17,9 @@ import {
   ListTodo,
   Lock,
   MessageSquareText,
+  MessagesSquare,
   Moon,
+  NotebookPen,
   Palette,
   PenSquare,
   Puzzle,
@@ -166,6 +168,8 @@ export function CommandPalette() {
       { id: 'a:files', label: 'All files', icon: <FileText />, href: `${base}/files` },
       { id: 'a:tasks', label: 'My tasks', icon: <ListTodo />, href: `${base}/tasks` },
       { id: 'a:calendar', label: 'Calendar', icon: <CalendarDays />, href: `${base}/calendar` },
+      { id: 'a:notes', label: 'Notes', icon: <NotebookPen />, href: `${base}/notes` },
+      { id: 'a:forum', label: 'Forum', icon: <MessagesSquare />, href: `${base}/forum` },
       { id: 'a:office', label: 'Office hours', icon: <Clock />, href: `${base}/office-hours` },
       {
         id: 'a:later',

@@ -1,4 +1,6 @@
 'use client'
+import { faCircleCheck } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { Task } from '@quid/shared'
 import { cn, EmptyState, Skeleton } from '@quid/ui'
 import { ListTodo } from 'lucide-react'
@@ -63,7 +65,7 @@ export default function MyTasksPage() {
             <Skeleton className="h-48" />
           ) : !list.length ? (
             <EmptyState
-              emoji="✅"
+              emoji={<FontAwesomeIcon icon={faCircleCheck} />}
               title={
                 mine === 'assigned' ? 'Nothing on your plate' : 'You haven’t created any tasks yet'
               }

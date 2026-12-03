@@ -17,7 +17,6 @@ const TARGETS: Partial<Record<SpecKind, string>> = {
   name_effect: '& (the name)',
   mention_style: '& (each @mention)',
   reaction_skin: '& (each reaction pill)',
-  message_effect: '& (the whole message, while the effect plays)',
 }
 export const flairCssTargets = (kind: SpecKind) => TARGETS[kind] ?? '&'
 

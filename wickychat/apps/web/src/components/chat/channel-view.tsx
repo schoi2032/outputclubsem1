@@ -1,4 +1,11 @@
 'use client'
+import {
+  faCircleQuestion,
+  faFaceGrimace,
+  faPaperclip,
+  faThumbtack,
+} from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import type { Attachment, Channel, DocNode, Meeting, Message, UserSummary } from '@quid/shared'
 import {
   Avatar,
@@ -379,7 +386,7 @@ function FilesTab({ channel }: { channel: Channel }) {
   if (!files.length)
     return (
       <EmptyState
-        emoji="📎"
+        emoji={<FontAwesomeIcon icon={faPaperclip} />}
         title="No files yet"
         description="Share a file in this conversation and it’ll show up here."
       />
@@ -452,7 +459,7 @@ function PinsTab({
   if (!pins.data?.length)
     return (
       <EmptyState
-        emoji="📌"
+        emoji={<FontAwesomeIcon icon={faThumbtack} />}
         title="Nothing pinned yet"
         description="Pin important messages from the message menu so everyone can find them."
       />
@@ -597,7 +604,7 @@ export function ChannelView({ channelId }: { channelId: string }) {
     return (
       <EmptyState
         className="h-full"
-        emoji={notFound ? '🤷' : '😬'}
+        emoji={<FontAwesomeIcon icon={notFound ? faCircleQuestion : faFaceGrimace} />}
         title={notFound ? 'This conversation isn’t here' : 'Couldn’t load this conversation'}
         description={
           notFound

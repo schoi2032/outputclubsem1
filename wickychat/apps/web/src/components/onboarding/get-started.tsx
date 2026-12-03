@@ -1,4 +1,6 @@
 'use client'
+import { faSeedling } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { cn } from '@quid/ui'
 import { Check, ChevronRight, Hash, Puzzle, Sparkles, Video, X } from 'lucide-react'
 import Link from 'next/link'
@@ -94,8 +96,8 @@ export function GetStarted({ hadMeeting }: { hadMeeting: boolean }) {
         <div className="min-w-0 flex-1">
           <p className="text-[13.5px] font-semibold">
             Let’s get you settled in{' '}
-            <span aria-hidden="true" className="inline-block">
-              🌱
+            <span aria-hidden="true" className="inline-block text-success">
+              <FontAwesomeIcon icon={faSeedling} />
             </span>
           </p>
           <p className="text-xs text-fg-subtle">

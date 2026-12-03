@@ -89,6 +89,10 @@ const PREF_FOR: Record<NotificationKind, keyof NotificationPrefs | null> = {
   calendar: null,
   office_hours: null,
   artist_drop: null,
+  note_assigned: null,
+  note_graded: null,
+  note_turned_in: null,
+  forum_reply: null,
 }
 
 export async function createNotifications(ctx: AppContext, items: NotificationInput[]) {

@@ -1,21 +1,16 @@
 /**
- * WickyChat: Wicky Coins. The balance lives on `users.coins`; every change is also written to
- * `coin_transactions` so people can see their history.
+ * WickyChat: shared helpers for the Shop and cosmetics. Coins are gone; everything is free.
  */
-import { coinTransactions, cosmetics, personShares, users } from '@quid/db'
+import { coinTransactions, cosmetics, users } from '@quid/db'
 import {
-  COINS,
-  type CoinTransaction,
   cosmeticDecoration,
   customImageValue,
-  INVEST,
   type Me,
   specValue,
   themeById,
   themeCss,
 } from '@quid/shared'
-import { and, eq, gt, gte, sql } from 'drizzle-orm'
-import { uuidv7 } from 'uuidv7'
+import { and, eq, gte, sql } from 'drizzle-orm'
 import type { AppContext } from '../../core/context'
 
 type Db = AppContext['db']
@@ -27,86 +22,6 @@ export function startOfSchoolDay(now = new Date()): Date {
   return new Date(
     Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate()) - 9 * 3_600_000,
   )
-}
-
-/**
- * Adds (or takes away) coins and records why. The balance never goes below zero; the ledger
- * records what actually changed. Returns the new balance.
- */
-export async function changeCoins(
-  db: Db | Tx,
-  userId: string,
-  amount: number,
-  reason: CoinTransaction['reason'],
-  ref: string | null = null,
-): Promise<number> {
-  const [before] = await db
-    .select({ coins: users.coins })
-    .from(users)
-    .where(eq(users.id, userId))
-    .for('update')
-  if (!before) return 0
-  const next = Math.max(0, before.coins + amount)
-  const delta = next - before.coins
-  if (delta === 0) return next
-  await db.update(users).set({ coins: next }).where(eq(users.id, userId))
-  await db.insert(coinTransactions).values({ id: uuidv7(), userId, amount: delta, reason, ref })
-  if (delta > 0 && EARNINGS.has(reason)) await payDividends(db, userId, delta)
-  return next
-}
-
-/**
- * Coins someone earned themselves (not gifts, trades or sales of things they bought). Their
- * shareholders get a bonus on these.
- */
-const EARNINGS = new Set<CoinTransaction['reason']>([
-  'daily',
-  'message',
-  'poll',
-  'quiz',
-  'sale',
-  'crate_sale',
-  'bundle_sale',
-  'achievement',
-  'quest',
-  'commission_pay',
-  'spin',
-  'liked',
-  'trivia',
-  'bounty_win',
-])
-
-/** Rounds randomly so small amounts still pay out fairly on average. */
-const roundFair = (x: number) => Math.floor(x) + (Math.random() < x - Math.floor(x) ? 1 : 0)
-
-/**
- * When someone earns coins, the people holding shares in them split INVEST.dividend of it
- * extra (new coins, nothing is taken from the earner), up to a daily cap each.
- */
-async function payDividends(db: Db | Tx, earnerId: string, earned: number) {
-  const holders = await db
-    .select({ holderId: personShares.holderId, qty: personShares.qty })
-    .from(personShares)
-    .where(and(eq(personShares.targetId, earnerId), gt(personShares.qty, 0)))
-  if (!holders.length) return
-  const total = holders.reduce((n, h) => n + h.qty, 0)
-  const pool = earned * INVEST.dividend
-  for (const h of holders) {
-    let n = roundFair((pool * h.qty) / total)
-    if (n <= 0) continue
-    const [today] = await db
-      .select({ n: sql<number>`coalesce(sum(${coinTransactions.amount}), 0)::int` })
-      .from(coinTransactions)
-      .where(
-        and(
-          eq(coinTransactions.userId, h.holderId),
-          eq(coinTransactions.reason, 'dividend'),
-          gte(coinTransactions.createdAt, startOfSchoolDay()),
-        ),
-      )
-    n = Math.min(n, INVEST.dividendDailyMax - Number(today?.n ?? 0))
-    if (n > 0) await changeCoins(db, h.holderId, n, 'dividend', earnerId)
-  }
 }
 
 /** Coins earned from messages since the start of today. */
@@ -122,26 +37,6 @@ export async function earnedFromMessagesToday(db: Db | Tx, userId: string): Prom
       ),
     )
   return Number(row?.n ?? 0)
-}
-
-/**
- * Called after someone posts. Clean messages earn a couple of coins (capped per day);
- * a message the swear filter caught earns nothing and costs a few. Never blocks posting.
- */
-export async function coinsForMessage(ctx: AppContext, userId: string, swore: boolean) {
-  try {
-    await ctx.db.transaction(async (tx) => {
-      if (swore) {
-        await changeCoins(tx, userId, -COINS.swearPenalty, 'swear')
-        return
-      }
-      const earned = await earnedFromMessagesToday(tx, userId)
-      const amount = Math.min(COINS.perMessage, COINS.messageDailyCap - earned)
-      if (amount > 0) await changeCoins(tx, userId, amount, 'message')
-    })
-  } catch (err) {
-    ctx.log.warn({ err }, 'could not update coins for message')
-  }
 }
 
 /** Turns an equipped theme id into the CSS the app loads. */

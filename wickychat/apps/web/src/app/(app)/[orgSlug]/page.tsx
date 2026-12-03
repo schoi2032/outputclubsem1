@@ -1,4 +1,6 @@
 'use client'
+import { faHand } from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { Button, EmptyState, Spinner } from '@quid/ui'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -24,7 +26,7 @@ export default function OrgHome() {
     return (
       <EmptyState
         className="h-full"
-        emoji="👋"
+        emoji={<FontAwesomeIcon icon={faHand} />}
         title="It’s quiet in here…"
         description={
           org.role === 'guest'

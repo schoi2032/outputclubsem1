@@ -5,167 +5,179 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>WickyChat</title>
   <meta name="description" content="WickyChat, the school chat for Chadwick International. Made by Output Club.">
+  <meta name="theme-color" content="#171721">
   <link rel="icon" href="/icon.svg">
+  <link rel="preload" as="image" href="/landing/mountains.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;600;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/landing/style.css">
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-      }
-    }
-  </script>
 </head>
 <body>
 
-  <canvas id="world"></canvas>
-  <div class="vignette"></div>
-
   <header class="nav">
-    <a href="#top" class="logo">
-      <svg viewBox="0 0 32 32" width="26" height="26">
-        <defs>
-          <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#8052ff"/>
-            <stop offset="1" stop-color="#15846e"/>
-          </linearGradient>
-        </defs>
-        <path d="M3 5 L29 9 L12 28 Z" fill="url(#lg)"/>
-        <path d="M17 3 L28 4 L22 11 Z" fill="#ffb829"/>
-      </svg>
-      wickychat
-    </a>
-    <nav class="links">
-      <a href="#small">Features</a>
-      <a href="#safe">Safety</a>
-      <a href="#wickypedia">WICKYpedia</a>
-      <a href="#more">The small stuff</a>
-    </nav>
-    <a href="/login" class="pill">Log in</a>
+    <div class="nav-row">
+      <a href="#top" class="brand"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><defs><linearGradient id="LG2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6c7dff"/><stop offset="1" stop-color="#3b48c9"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#LG2)"/><path d="M10.5 8h11a4 4 0 0 1 4 4v5.5a4 4 0 0 1-4 4h-7.2l-4.3 3.3v-3.4a4 4 0 0 1-3.5-4V12a4 4 0 0 1 4-4Z" fill="#ededf3"/><path d="M11 12.4l2.3 5.2 2.7-4.1 2.7 4.1 2.3-5.2" fill="none" stroke="#3b48c9" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg> WickyChat</a>
+      <nav class="links">
+        <a href="#features">Features</a>
+        <a href="#notes">Notes</a>
+        <a href="#forum">Forum</a>
+        <a href="#safety">Safety</a>
+        <a href="/help">Help</a>
+      </nav>
+      <div class="nav-end">
+        <a href="/login" class="login">Log in</a>
+        <a href="/register" class="btn-cobalt small">Sign up</a>
+      </div>
+    </div>
   </header>
 
-  <div class="dots" id="dots"></div>
+  <main id="top">
+    <section class="hero">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <div class="hero-inner">
+        <span class="tag reveal">Made by Output Club at Chadwick International</span>
+        <h1 class="reveal">Where Chadwick talks.</h1>
+        <p class="lead reveal">Classes, clubs, homework and every group chat in between. One quiet, beautifully simple place for the whole school, and its built by students who use it every day.</p>
+        <form class="capture reveal" action="/register" method="get">
+          <input type="email" name="email" placeholder="you@chadwickschool.org" aria-label="School email" autocomplete="email" required>
+          <button type="submit">Get started</button>
+        </form>
+        <p class="fine reveal">Free for every student and teacher. Only school emails can join.</p>
+      </div>
 
-  <div class="hud">
-    <span id="hudNum">00</span>
-    <span id="hudName">WickyChat</span>
-  </div>
-
-  <main>
-    <section class="scene left" id="top" data-name="WickyChat">
-      <div class="inner">
-        <div class="copy">
-          <span class="label">For CI students and teachers</span>
-          <h1 class="jumble">School chat, finally calm.</h1>
-          <p class="fade">WickyChat replaces Google Chat with something smaller, safer and alot more thoughtful. Built by students in Output Club, for the people who actually use it every day.</p>
-          <div class="actions fade">
-            <a href="/api/auth/google/start" class="pill">Log in with school Google</a>
-            <a href="#small" class="ghost">Scroll to explore</a>
+      <div class="product reveal" aria-hidden="true">
+        <div class="frame">
+          <aside class="p-side">
+            <div class="p-org"><svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true"><defs><linearGradient id="LG1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6c7dff"/><stop offset="1" stop-color="#3b48c9"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#LG1)"/><path d="M10.5 8h11a4 4 0 0 1 4 4v5.5a4 4 0 0 1-4 4h-7.2l-4.3 3.3v-3.4a4 4 0 0 1-3.5-4V12a4 4 0 0 1 4-4Z" fill="#ededf3"/><path d="M11 12.4l2.3 5.2 2.7-4.1 2.7 4.1 2.3-5.2" fill="none" stroke="#3b48c9" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg> Chadwick International</div>
+            <p class="p-head">Workspace</p>
+            <span class="p-item">Home</span>
+            <span class="p-item">Notes</span>
+            <span class="p-item">Forum</span>
+            <span class="p-item">Calendar</span>
+            <p class="p-head">Channels</p>
+            <span class="p-item"># announcements</span>
+            <span class="p-item on"># grade-10-chem</span>
+            <span class="p-item"># robotics-club</span>
+            <span class="p-item"># output-club</span>
+            <p class="p-head">Direct messages</p>
+            <span class="p-item"><i class="av c2"></i>Ms. Park</span>
+            <span class="p-item"><i class="av c1"></i>Jiwoo</span>
+          </aside>
+          <div class="p-main">
+            <div class="p-top"># grade-10-chem <span>32 members</span></div>
+            <div class="p-msg">
+              <i class="av big c2"></i>
+              <div>
+                <p class="p-who">Ms. Park <b>Teacher</b> <span>9:02 AM</span></p>
+                <p>Lab report 3 is up in Notes. Its due friday before class, turn it in right there.</p>
+                <div class="p-card">
+                  <span class="p-ic"></span>
+                  <div><p class="p-ct">Lab report 3: rates of reaction</p><p class="p-cs">Assigned to 32 students · Due Fri 9:00 AM</p></div>
+                </div>
+              </div>
+            </div>
+            <div class="p-msg">
+              <i class="av big c1"></i>
+              <div>
+                <p class="p-who">Jiwoo <span>9:05 AM</span></p>
+                <p>does anyone get question 4? the graph looks weird</p>
+              </div>
+            </div>
+            <div class="p-msg">
+              <i class="av big c3"></i>
+              <div>
+                <p class="p-who">Minseo <span>9:06 AM</span></p>
+                <p>posted it in the forum, someone already answered it</p>
+                <p class="p-thread">3 replies</p>
+              </div>
+            </div>
+            <div class="p-compose">Message #grade-10-chem</div>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="scene right" id="small" data-name="Small by design">
-      <div class="inner">
-        <div class="copy">
-          <span class="label">01 / Small by design</span>
-          <h2 class="jumble">Three people. Thats the whole chat.</h2>
-          <p class="fade">Every chat caps at three students, so nobody gets lost in a 40 person thread. When a teacher joins the limit lifts, and the teacher is always the owner of the chat.</p>
-        </div>
+    <section class="section" id="features">
+      <div class="head reveal">
+        <p class="eyebrow">Everything in one place</p>
+        <h2>Built for how a school day actually works.</h2>
+      </div>
+      <div class="grid3">
+        <article class="card reveal">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12Z"/></svg>
+          <h3>Chat that stays calm</h3>
+          <p>Class channels, club channels and DMs, with threads so a question dosent drown in fifty replies. Voice and video are built right in.</p>
+        </article>
+        <article class="card reveal" id="notes">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>
+          <h3>Notes and assignments</h3>
+          <p>Write pages with headings and to do lists. Teachers assign a page to a class, every student gets there own copy and turns it in with one click.</p>
+        </article>
+        <article class="card reveal" id="forum">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          <h3>A forum for good questions</h3>
+          <p>For the stuff worth keeping, like how to study for finals. Upvote the best posts and pick a best answer so nobody has to ask twice.</p>
+        </article>
       </div>
     </section>
 
-    <section class="scene left" id="safe" data-name="Moderated quietly">
-      <div class="inner">
-        <div class="copy">
-          <span class="label">02 / Moderated quietly</span>
-          <h2 class="jumble">Safe without feeling watched.</h2>
-          <p class="fade">Swear words get censored before they land. AI moderation catches what a word list cant, the same message sent three or four times gets stopped, and any message or user can be reported in two taps.</p>
-        </div>
+    <section class="section split" id="safety">
+      <div class="split-copy reveal">
+        <p class="eyebrow">Safety</p>
+        <h2>Safe, without feeling watched.</h2>
+        <p>Bad words get caught before they land and spam gets stopped. Any message can be reported in two taps, teachers can give a timeout when someone needs a break, and AI messages are always labeled so you know whos real.</p>
+        <a href="/terms" class="btn-ghost">Read the rules</a>
+      </div>
+      <div class="card list reveal" aria-hidden="true">
+        <div class="row"><span class="pill">Filtered</span><p>Message blocked for language</p></div>
+        <div class="row"><span class="pill">Report</span><p>Sent to a teacher for review</p></div>
+        <div class="row"><span class="pill">Timeout</span><p>Can post again in 30 minutes</p></div>
+        <div class="row"><span class="pill">AI</span><p>Answer written by WICKYpedia</p></div>
       </div>
     </section>
 
-    <section class="scene right" id="wickypedia" data-name="WICKYpedia">
-      <div class="inner">
-        <div class="copy">
-          <span class="label">03 / WICKYpedia</span>
-          <h2 class="jumble">Ask CI anything.</h2>
-          <p class="fade">Our own AI knows the schedule, the clubs and where room 3204 is hiding. Every AI written message carries a tag, so you always know weather a real person said it.</p>
-        </div>
+    <section class="section split flip">
+      <div class="split-copy reveal">
+        <p class="eyebrow">Make it yours</p>
+        <h2>Your chat, your look.</h2>
+        <p>Pick a theme, wear a name plate, give your messages a bubble. Everything in the Wicky Shop is free and alot of it is made by other students, or you can make your own.</p>
+      </div>
+      <div class="card swatches reveal" aria-hidden="true">
+        <span style="background:#1e1e2e"><i style="background:#cba6f7"></i></span>
+        <span style="background:#2d353b"><i style="background:#a7c080"></i></span>
+        <span style="background:#2e3440"><i style="background:#88c0d0"></i></span>
+        <span style="background:#282a36"><i style="background:#bd93f9"></i></span>
+        <span style="background:#fdf6e3"><i style="background:#268bd2"></i></span>
+        <span style="background:#191724"><i style="background:#ebbcba"></i></span>
       </div>
     </section>
 
-    <section class="scene left" id="stickers" data-name="Made by people">
-      <div class="inner">
-        <div class="copy">
-          <span class="label">04 / Made by people</span>
-          <h2 class="jumble">Stickers drawn by hand, not prompts.</h2>
-          <p class="fade">Every WickyChat sticker and GIF is drawn by someone in our club. No AI slop, ever. Emoji reactions are limited too, so a conversation stays a conversation and not a pile of thumbs.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="scene wide" id="more" data-name="The small stuff">
-      <div class="inner">
-        <div class="copy">
-          <span class="label">05 / The small stuff</span>
-          <h2 class="jumble">And the small stuff that makes it work.</h2>
-          <div class="list">
-            <div class="item fade">
-              <span class="num">A</span>
-              <h3>Teachers come first</h3>
-              <p>Messages from teachers get higher notification priority, so the important ones never get burried.</p>
-            </div>
-            <div class="item fade">
-              <span class="num">B</span>
-              <h3>A chat with yourself</h3>
-              <p>Links, reminders, half finished thoughts. Your own private space thats always there.</p>
-            </div>
-            <div class="item fade">
-              <span class="num">C</span>
-              <h3>Chats always on the side</h3>
-              <p>Your chats never disappear. Go home to see every new message at once or search to find an old one.</p>
-            </div>
-            <div class="item fade">
-              <span class="num">D</span>
-              <h3>Make it yours</h3>
-              <p>Themes, colors and layout are yours to change. Its your chat after all.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="scene center" id="join" data-name="Join">
-      <div class="inner">
-        <div class="copy">
-          <span class="label">06 / Join</span>
-          <h2 class="jumble big">Leave Google Chat behind.</h2>
-          <p class="fade">Sign in with your @chadwickschool.org Google account. No new password, no setup, nothing to download.</p>
-          <a href="/api/auth/google/start" class="pill big fade">Log in with school Google</a>
-        </div>
+    <section class="section">
+      <div class="final reveal">
+        <h2>Your whole school is already here.</h2>
+        <p>Sign up with your school email. Nothing to download, nothing to set up, your in right away.</p>
+        <form class="capture" action="/register" method="get">
+          <input type="email" name="email" placeholder="you@chadwickschool.org" aria-label="School email" autocomplete="email" required>
+          <button type="submit">Get started</button>
+        </form>
       </div>
     </section>
   </main>
 
   <footer class="footer">
-    <span>WickyChat, made by Output Club at Chadwick International</span>
-    <div>
-      <a href="/terms">Rules</a>
-      <a href="mailto:teum2032@chadwickschool.org?subject=WickyChat%20feedback">Feedback</a>
-      <a href="#">Join the club</a>
+    <div class="foot-row">
+      <a href="#top" class="brand"><svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><defs><linearGradient id="LG3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6c7dff"/><stop offset="1" stop-color="#3b48c9"/></linearGradient></defs><rect width="32" height="32" rx="9" fill="url(#LG3)"/><path d="M10.5 8h11a4 4 0 0 1 4 4v5.5a4 4 0 0 1-4 4h-7.2l-4.3 3.3v-3.4a4 4 0 0 1-3.5-4V12a4 4 0 0 1 4-4Z" fill="#ededf3"/><path d="M11 12.4l2.3 5.2 2.7-4.1 2.7 4.1 2.3-5.2" fill="none" stroke="#3b48c9" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg> WickyChat</a>
+      <nav>
+        <a href="/help">Help</a>
+        <a href="/terms">Rules</a>
+        <a href="/privacy">Privacy</a>
+        <a href="mailto:teum2032@chadwickschool.org?subject=WickyChat%20feedback">Feedback</a>
+      </nav>
     </div>
+    <p class="disclaimer">WickyChat is a student project by Output Club at Chadwick International. It is for current students and teachers only.</p>
   </footer>
 
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrambleTextPlugin.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
   <script src="/landing/script.js"></script>
 </body>
 </html>

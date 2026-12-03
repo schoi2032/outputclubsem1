@@ -1,5 +1,6 @@
 'use client'
 import { type SoundPackSpec, specFromValue } from '@quid/shared'
+import { cosmeticsOn } from '@quid/ui'
 
 type Note = { f: number; t: number; d: number; type?: OscillatorType; g?: number; slide?: number }
 type Kind = 'notify' | 'send'
@@ -105,6 +106,7 @@ export function playSpec(spec: SoundPackSpec, kind: Kind) {
 }
 
 export function playPack(value: string | null | undefined, kind: Kind) {
+  if (!cosmeticsOn()) return
   const spec = specFromValue('sound_pack', value)
   if (spec) playSpec(spec, kind)
 }

@@ -1,6 +1,7 @@
 'use client'
 import { customIdOf, flairClass, type ItemKind, type SpecKind, scopeFlairCss } from '@quid/shared'
-import { useEffect, useSyncExternalStore } from 'react'
+import { useCosmeticsOn } from '@quid/ui'
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { useOrgContext } from '@/components/org-context'
 import { get } from '@/lib/api'
 
@@ -76,13 +77,17 @@ const useVersion = () =>
     () => 0,
   )
 
-export function useLiveCode(kind: ItemKind, value: string | null | undefined) {
-  useVersion()
-  const id = wantCosmetic(kind, value)
+function liveFor(id: string | null) {
   if (!id) return null
   const l = local.get(id)
   if (l && l.live !== undefined) return l.live
   return loaded.get(id)?.live ?? null
+}
+
+export function useLiveCode(kind: ItemKind, value: string | null | undefined) {
+  const id = useMemo(() => wantCosmetic(kind, value), [kind, value])
+  const snap = useCallback(() => liveFor(id), [id])
+  return useSyncExternalStore(subscribe, snap, () => null)
 }
 
 export function FlairStyles() {
@@ -92,10 +97,13 @@ export function FlairStyles() {
     loaded.clear()
     flush()
   }, [orgApi])
+  const on = useCosmeticsOn()
   const v = useVersion()
-  const text = v >= 0 ? styles() : ''
+  const text = useMemo(() => (on && v >= 0 ? styles() : ''), [on, v])
   return text ? <style>{text}</style> : null
 }
+
+const scoped = new Map<string, string>()
 
 function styles() {
   const out: string[] = []
@@ -103,19 +111,17 @@ function styles() {
   for (const [id, l] of local) if (l.css !== undefined) all.set(id, l)
   for (const [id, e] of all) {
     if (!e.css || e.kind === 'sound_pack') continue
-    if (
-      ![
-        'bubble',
-        'name_effect',
-        'message_effect',
-        'typing',
-        'reaction_skin',
-        'mention_style',
-      ].includes(e.kind)
-    )
+    if (!['bubble', 'name_effect', 'typing', 'reaction_skin', 'mention_style'].includes(e.kind))
       continue
-    const r = scopeFlairCss(e.kind as SpecKind, id, e.css)
-    if ('css' in r) out.push(r.css)
+    const key = `${e.kind}|${id}|${e.css}`
+    let css = scoped.get(key)
+    if (css === undefined) {
+      const r = scopeFlairCss(e.kind as SpecKind, id, e.css)
+      css = 'css' in r ? r.css : ''
+      if (scoped.size > 400) scoped.clear()
+      scoped.set(key, css)
+    }
+    if (css) out.push(css)
   }
   return out.join('\n')
 }

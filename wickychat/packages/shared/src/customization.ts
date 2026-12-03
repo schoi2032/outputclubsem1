@@ -72,6 +72,7 @@ const customizationFields = {
   expressionsPolicy: z.enum(['members', 'admins']),
   /** WickyChat: coinflip duels in chat. */
   duels: z.boolean(),
+  cosmetics: z.boolean(),
 }
 
 export type OrgCustomization = z.infer<z.ZodObject<typeof customizationFields>>
@@ -86,6 +87,7 @@ export const DEFAULT_CUSTOMIZATION: OrgCustomization = {
   banner: null,
   expressionsPolicy: 'members',
   duels: true,
+  cosmetics: true,
 }
 
 /** PATCH body. The banner is published without an id; the server assigns one. */

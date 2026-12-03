@@ -12,6 +12,7 @@ const config: NextConfig = {
   // Lets end-to-end tests run their own dev server next to yours.
   distDir: process.env.NEXT_DIST_DIR || '.next',
   devIndicators: false,
+  allowedDevOrigins: process.env.DEV_ORIGINS?.split(',').filter(Boolean),
   // The browser only ever talks to this origin; /api/* is proxied to the API
   // service so session cookies stay first-party (run.app is a public suffix).
   async rewrites() {

@@ -51,6 +51,7 @@ const preferenceFields = {
   // Voice
   soundboard: z.boolean(),
   soundboardVolume: z.number().int().min(0).max(100),
+  createSection: z.boolean(),
   /** Newest update-log entry the person has seen. */
   lastSeenUpdate: z.string().max(40),
 }
@@ -80,6 +81,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   sidebarShortcuts: true,
   soundboard: true,
   soundboardVolume: 70,
+  createSection: false,
   lastSeenUpdate: '',
 }
 

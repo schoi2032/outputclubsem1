@@ -1,12 +1,14 @@
 'use client'
-/** WickyChat: sticker packs in the Shop: buy, gift, make your own, and (teachers) review. */
 import {
-  type Attachment,
-  CREATOR_SHARE,
-  STICKER_PACK,
-  type StickerPack,
-  type Wallet,
-} from '@quid/shared'
+  faAppleWhole,
+  faCircleCheck,
+  faCircleXmark,
+  faHourglassHalf,
+  faImage,
+} from '@fortawesome/free-solid-svg-icons'
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
+/** WickyChat: sticker packs in the Shop: buy, gift, make your own, and (teachers) review. */
+import { type Attachment, STICKER_PACK, type StickerPack, type Wallet } from '@quid/shared'
 import { Button, cn, Dialog, DialogContent, DialogFooter, Input, Skeleton, toast } from '@quid/ui'
 import { useQueryClient } from '@tanstack/react-query'
 import { Gift, Upload, X } from 'lucide-react'
@@ -39,7 +41,7 @@ function PackCard({ p, children }: { p: StickerPack; children?: React.ReactNode 
       {p.creator && (
         <p className="text-2xs text-fg-subtle">
           by {displayName(p.creator)}
-          {p.sales != null && ` · ${p.sales} sold`}
+          {p.sales != null && ` · ${p.sales} got it`}
         </p>
       )}
       <div className="mt-auto pt-3">{children}</div>
@@ -68,7 +70,7 @@ export function StickersView({ wallet }: { wallet: Wallet | undefined }) {
       )
       qc.setQueryData(['sticker-packs', org.id, 'shop'], r.packs)
       qc.setQueryData(['wallet'], r.wallet)
-      toast.success(giftTo ? `Sent ${p.name} 🎁` : `${p.name} is yours! Find it in the 🖼️ button.`)
+      toast.success(giftTo ? `Sent ${p.name}` : `${p.name} is yours! Find it in the button.`)
       setGift(null)
       setTo([])
     } catch (e) {
@@ -98,40 +100,43 @@ export function StickersView({ wallet }: { wallet: Wallet | undefined }) {
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <p className="flex-1 text-[13px] text-fg-muted">
-          Send big stickers in any chat with the 🖼️ button. Wicky Basics is free for everyone.
+          Send big stickers in any chat with the <FontAwesomeIcon icon={faImage} /> button. Wicky
+          Basics is free for everyone.
         </p>
         <Button variant="primary" onClick={() => setMaking(true)}>
           <Upload /> Make a sticker pack
         </Button>
       </div>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {packs.data.map((p) => (
-          <PackCard key={p.key} p={p}>
-            <div className="flex gap-1.5">
-              {p.owned ? (
-                <Button size="sm" className="flex-1" disabled>
-                  {p.price ? 'Owned ✓' : 'Free for everyone ✓'}
-                </Button>
-              ) : (
-                <Button
-                  size="sm"
-                  variant="primary"
-                  className="flex-1 tabular-nums"
-                  disabled={(wallet?.coins ?? 0) < p.price}
-                  loading={busy === p.key}
-                  onClick={() => buy(p)}
-                >
-                  🪙 {p.price}
-                </Button>
-              )}
-              {p.price > 0 && (
-                <Button size="sm" aria-label={`Gift ${p.name}`} onClick={() => setGift(p)}>
-                  <Gift />
-                </Button>
-              )}
-            </div>
-          </PackCard>
-        ))}
+        {packs.data
+          .filter((p) => p.creator || p.owned || !p.price)
+          .map((p) => (
+            <PackCard key={p.key} p={p}>
+              <div className="flex gap-1.5">
+                {p.owned ? (
+                  <Button size="sm" className="flex-1" disabled>
+                    {p.price ? 'Owned ✓' : 'Free for everyone ✓'}
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    className="flex-1"
+                    disabled={!wallet}
+                    loading={busy === p.key}
+                    onClick={() => buy(p)}
+                  >
+                    Get it free
+                  </Button>
+                )}
+                {p.price > 0 && !!p.creator && (
+                  <Button size="sm" aria-label={`Gift ${p.name}`} onClick={() => setGift(p)}>
+                    <Gift />
+                  </Button>
+                )}
+              </div>
+            </PackCard>
+          ))}
       </ul>
 
       {!!mine.data?.length && (
@@ -150,11 +155,21 @@ export function StickersView({ wallet }: { wallet: Wallet | undefined }) {
                         : 'text-warning',
                   )}
                 >
+                  <FontAwesomeIcon
+                    icon={
+                      p.status === 'approved'
+                        ? faCircleCheck
+                        : p.status === 'rejected'
+                          ? faCircleXmark
+                          : faHourglassHalf
+                    }
+                    className="mr-1"
+                  />
                   {p.status === 'approved'
-                    ? `✅ In the Shop for 🪙 ${p.price}`
+                    ? 'In the Shop'
                     : p.status === 'rejected'
-                      ? `❌ Not approved${p.reviewNote ? `: ${p.reviewNote}` : ''}`
-                      : '⏳ Waiting for a teacher'}
+                      ? `Not approved${p.reviewNote ? `: ${p.reviewNote}` : ''}`
+                      : 'Waiting for a teacher'}
                 </p>
               </PackCard>
             ))}
@@ -164,7 +179,10 @@ export function StickersView({ wallet }: { wallet: Wallet | undefined }) {
 
       {teacher && !!review.data?.length && (
         <section className="mt-8">
-          <h3 className="mb-3 text-[14px] font-semibold">🍎 Sticker packs to review</h3>
+          <h3 className="mb-3 text-[14px] font-semibold">
+            <FontAwesomeIcon icon={faAppleWhole} className="mr-1.5 text-[13px]" />
+            Sticker packs to review
+          </h3>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {review.data.map((p) => (
               <PackCard key={p.key} p={p}>
@@ -191,7 +209,7 @@ export function StickersView({ wallet }: { wallet: Wallet | undefined }) {
       <Dialog open={!!gift} onOpenChange={(o) => !o && setGift(null)}>
         <DialogContent
           title={`Gift ${gift?.name ?? ''}`}
-          description={`Pick who gets it. You pay 🪙 ${gift?.price ?? 0}.`}
+          description="Pick who gets it. It's free."
         >
           <PeoplePicker value={to} onChange={(ids) => setTo(ids.slice(-1))} autoFocus />
           <DialogFooter>
@@ -218,7 +236,7 @@ function MakePack({ onClose }: { onClose: () => void }) {
   const input = useRef<HTMLInputElement>(null)
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
-  const [price, setPrice] = useState(50)
+  const price = STICKER_PACK.price.min
   const [items, setItems] = useState<{ fileId: string; url: string; name: string }[]>([])
   const [uploading, setUploading] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -254,7 +272,7 @@ function MakePack({ onClose }: { onClose: () => void }) {
         stickers: items.map((i) => ({ fileId: i.fileId, name: i.name })),
       })
       qc.setQueryData(['sticker-packs', org.id, 'mine'], mine)
-      toast.success('Sent to a teacher for review. ✨')
+      toast.success('Sent to a teacher for review.')
       onClose()
     } catch (e) {
       toast.error(errorMessage(e))
@@ -267,7 +285,7 @@ function MakePack({ onClose }: { onClose: () => void }) {
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent
         title="Make a sticker pack"
-        description={`${STICKER_PACK.minStickers}–${STICKER_PACK.maxStickers} images (PNG, GIF or WebP; transparent works best). A teacher checks it first. You get ${Math.round(CREATOR_SHARE * 100)}% of every sale.`}
+        description={`${STICKER_PACK.minStickers}–${STICKER_PACK.maxStickers} images (PNG, GIF or WebP; transparent works best). A teacher checks it first. Then anyone can get it for free.`}
         className="max-w-lg"
       >
         <div className="flex flex-col gap-2">
@@ -285,18 +303,6 @@ function MakePack({ onClose }: { onClose: () => void }) {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
-          <div className="flex items-center gap-2 text-[13px]">
-            Price 🪙
-            <Input
-              type="number"
-              aria-label="Price"
-              min={STICKER_PACK.price.min}
-              max={STICKER_PACK.price.max}
-              value={price}
-              onChange={(e) => setPrice(Number(e.target.value) || 0)}
-              className="w-24"
-            />
-          </div>
           <ul className="grid grid-cols-4 gap-2">
             {items.map((it, i) => (
               <li key={it.fileId} className="relative rounded-lg border border-border p-1">
@@ -353,11 +359,7 @@ function MakePack({ onClose }: { onClose: () => void }) {
           <Button
             variant="primary"
             loading={busy}
-            disabled={
-              name.trim().length < 2 ||
-              items.length < STICKER_PACK.minStickers ||
-              price < STICKER_PACK.price.min
-            }
+            disabled={name.trim().length < 2 || items.length < STICKER_PACK.minStickers}
             onClick={submit}
           >
             Send for review

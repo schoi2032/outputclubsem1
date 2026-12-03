@@ -169,6 +169,7 @@ function handle(e: ServerEvent) {
       everConnected = true
       attempts = 0
       setState({ status: 'open' })
+      if (pingTimer) clearInterval(pingTimer)
       pingTimer = setInterval(() => send({ type: 'ping' }), 25_000)
       if (viewing.channelId) send({ type: 'subscribe', channelId: viewing.channelId })
       if (reconnect) void qc.invalidateQueries()
@@ -217,11 +218,6 @@ function handle(e: ServerEvent) {
         ...e.message,
         bookmarked: old.bookmarked,
       }))
-      // A coinflip was accepted or called off: show it on everyone's card.
-      if (e.message.duelId)
-        void qc.invalidateQueries({ queryKey: ['duel', e.orgId, e.message.duelId] })
-      if (e.message.bountyId)
-        void qc.invalidateQueries({ queryKey: ['bounty', e.orgId, e.message.bountyId] })
       return
     case 'message.deleted':
       removeMessage(qc, e.channelId, e.messageId)

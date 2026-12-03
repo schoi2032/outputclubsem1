@@ -1,6 +1,6 @@
 /**
- * WickyChat: wallet, daily bonus, the Shop (built-in and student-made decorations), gifting,
- * teachers rewarding coins, and the review queue for student-made cosmetics.
+ * WickyChat: the Shop (built-in and student-made cosmetics, all free), gifting, and the review
+ * queue for student-made cosmetics.
  */
 import {
   coinTransactions,
@@ -15,15 +15,10 @@ import {
   BUBBLE_IDS,
   bubbleById,
   builtinMakers,
-  buyPrice,
-  COIN_GIFT,
-  COINS,
-  COSMETIC_PRICE,
   COSMETIC_STOCK,
   type CoinTransaction,
   type Cosmetic,
   CRATE_IDS,
-  CREATOR_SHARE,
   censorText,
   cosmeticDecoration,
   cssImageIds,
@@ -32,27 +27,26 @@ import {
   decorationById,
   EFFECT_IDS,
   effectById,
+  effectSpecFiles,
   FLAIR_IDS,
   FLAIR_KINDS,
   type FlairKind,
   flairById,
-  isEventLive,
   isSpecKind,
   liveImageIds,
   MAX_LIVE_CODE,
   MAX_THEME_CSS,
   PLATE_IDS,
+  parseEffectSpec,
   parseSpec,
   plateById,
   SPEC_KINDS,
   type SpecKind,
   STICKER_POSITIONS,
-  STREAK_CRATE,
   type StickerPosition,
   sanitizeThemeCss,
   scopeFlairCss,
   specValue,
-  streakBonus,
   THEME_IDS,
   themeById,
   type Wallet,
@@ -66,16 +60,13 @@ import { badRequest, conflict, forbidden, notFound } from '../../core/errors'
 import { type App, orgIdParams, orgParams } from '../../core/http'
 import { avatarUrl } from '../users/serialize'
 import { notifyArtistFollowers } from './artists'
-import { settleAuctions } from './auctions'
-import { listed, lockSupply, orgOf, setSupply } from './invest'
-import { changeCoins, currentStreak, earnedFromMessagesToday, startOfSchoolDay } from './service'
+import { currentStreak, earnedFromMessagesToday, startOfSchoolDay } from './service'
 
 const CUSTOM = /^u:([0-9a-f-]{36})$/
 
 /** Which column an item goes in when it's put on, and what's stored there. */
 export const FLAIR_COLUMN = {
   name_effect: 'nameEffect',
-  message_effect: 'messageEffect',
   typing: 'typingStyle',
   reaction_skin: 'reactionSkin',
   mention_style: 'mentionStyle',
@@ -102,12 +93,35 @@ function equipFor(
   if (custom?.kind === 'bubble') return { chatBubble: specValue(custom) }
   if (custom && (FLAIR_KINDS as string[]).includes(custom.kind))
     return { [FLAIR_COLUMN[custom.kind as FlairKind]]: specValue(custom) }
-  if (custom?.kind === 'effect') return { profileEffect: customImageValue(custom) }
+  if (custom?.kind === 'effect')
+    return { profileEffect: custom.spec ? specValue(custom) : customImageValue(custom) }
   if (custom?.kind === 'plate') return { namePlate: customImageValue(custom) }
   return { decoration: custom ? cosmeticDecoration(custom) : itemId }
 }
 
 type CosmeticRow = typeof cosmetics.$inferSelect
+
+async function checkEffectSpec(ctx: AppContext, userId: string, raw: unknown) {
+  const spec = parseEffectSpec(raw)
+  if (!spec) throw badRequest('Add some emoji, a picture or a glow to your effect.')
+  if (censorText(spec.particles.join(' ')).hits) throw badRequest('Keep it school-friendly.')
+  const want = [...new Set(effectSpecFiles(spec))]
+  if (want.length) {
+    const mine = await ctx.db
+      .select({ id: files.id })
+      .from(files)
+      .where(
+        and(
+          inArray(files.id, want),
+          eq(files.uploaderId, userId),
+          eq(files.purpose, 'cosmetic'),
+          isNull(files.deletedAt),
+        ),
+      )
+    if (mine.length !== want.length) throw badRequest('Upload the pictures first.')
+  }
+  return spec
+}
 
 const FLAIR_CSS_CHECK_ID = '00000000-0000-4000-8000-000000000000'
 
@@ -146,11 +160,13 @@ export function serializeCosmetic(
     css: c.kind === 'theme' ? c.css : null,
     decoration: c.kind === 'decoration' ? cosmeticDecoration(c) : '',
     value:
-      c.kind === 'effect' || c.kind === 'plate'
-        ? customImageValue(c)
-        : isSpecKind(c.kind)
-          ? specValue(c)
-          : `u:${c.id}`,
+      c.kind === 'effect' && c.spec
+        ? specValue(c)
+        : c.kind === 'effect' || c.kind === 'plate'
+          ? customImageValue(c)
+          : isSpecKind(c.kind)
+            ? specValue(c)
+            : `u:${c.id}`,
     spec: c.spec ?? undefined,
     name: c.name,
     description: c.description,
@@ -183,7 +199,6 @@ export async function loadWallet(ctx: AppContext, userId: string): Promise<Walle
         namePlate: true,
         chatBubble: true,
         nameEffect: true,
-        messageEffect: true,
         typingStyle: true,
         reactionSkin: true,
         mentionStyle: true,
@@ -259,7 +274,6 @@ export async function loadWallet(ctx: AppContext, userId: string): Promise<Walle
     equippedBubble: u.chatBubble,
     equippedFlair: {
       name_effect: u.nameEffect,
-      message_effect: u.messageEffect,
       typing: u.typingStyle,
       reaction_skin: u.reactionSkin,
       mention_style: u.mentionStyle,
@@ -314,6 +328,15 @@ export async function takeCopy(
   return row.stock ? row.sales : null
 }
 
+export async function checkPerson(ctx: AppContext, me: string, to: string) {
+  if (to === me) throw badRequest("You can't gift something to yourself.")
+  const target = await ctx.db.query.users.findFirst({
+    where: eq(users.id, to),
+    columns: { id: true, isBot: true },
+  })
+  if (!target || target.isBot || !(await sameOrg(ctx, me, to))) throw notFound('Person')
+}
+
 /** Both people must be active members of the same school organization. */
 export async function sameOrg(ctx: AppContext, a: string, b: string) {
   const rows = await ctx.db
@@ -327,44 +350,12 @@ export async function sameOrg(ctx: AppContext, a: string, b: string) {
 export async function coinRoutes(app: App, ctx: AppContext) {
   app.get('/api/me/wallet', async (req) => {
     const me = requireUser(req)
-    // Auctions that ended give out their items and coins the next time anyone looks.
-    await settleAuctions(ctx).catch((err) => ctx.log.warn({ err }, 'auction settle failed'))
-    return loadWallet(ctx, me.id)
-  })
-
-  /** Once per school day (midnight in Korea). */
-  app.post('/api/me/wallet/daily', async (req) => {
-    const me = requireUser(req)
-    await ctx.db.transaction(async (tx) => {
-      // Lock the row so two quick clicks can't both claim.
-      const [u] = await tx
-        .select({ at: users.dailyClaimedAt, streak: users.dailyStreak, best: users.bestStreak })
-        .from(users)
-        .where(eq(users.id, me.id))
-        .for('update')
-      if (u?.at && u.at >= startOfSchoolDay())
-        throw conflict("You've already claimed today's coins. Come back tomorrow!")
-      // Claimed yesterday too? The streak keeps going.
-      const streak = currentStreak(u?.at ?? null, u?.streak ?? 0) + 1
-      await tx
-        .update(users)
-        .set({
-          dailyClaimedAt: new Date(),
-          dailyStreak: streak,
-          bestStreak: Math.max(streak, u?.best ?? 0),
-        })
-        .where(eq(users.id, me.id))
-      await changeCoins(tx, me.id, COINS.daily + streakBonus(streak), 'daily')
-      // Every 7 days in a row: a free crate.
-      if (streak % STREAK_CRATE.every === 0)
-        await tx.insert(userCrates).values({ userId: me.id, crateId: STREAK_CRATE.crateId })
-    })
     return loadWallet(ctx, me.id)
   })
 
   /**
-   * Buys a decoration (built-in id, or `u:<id>` for a student-made one) for yourself, or as a
-   * gift for someone else with `giftTo`.
+   * Gets an item (built-in id, or `u:<id>` for a student-made one) for yourself, or as a gift
+   * for someone else with `giftTo`. Everything is free.
    */
   app.post(
     '/api/me/shop/:itemId/buy',
@@ -380,7 +371,6 @@ export async function coinRoutes(app: App, ctx: AppContext) {
       const itemId = req.params.itemId
       if (giftTo === me.id) throw badRequest("You can't gift something to yourself.")
 
-      let price: number
       let custom: CosmeticRow | undefined
       const builtin =
         decorationById(itemId) ??
@@ -391,14 +381,11 @@ export async function coinRoutes(app: App, ctx: AppContext) {
         flairById(itemId)
       const m = CUSTOM.exec(itemId)
       if (builtin) {
-        if ('event' in builtin && builtin.event && !isEventLive(builtin.event))
-          throw badRequest('That event is over. Look for one on the Market or trade for it!')
-        price = builtin.price
+        throw badRequest('Built-in items are gone. Make your own in Create!')
       } else if (m) {
         custom = await ctx.db.query.cosmetics.findFirst({ where: eq(cosmetics.id, m[1]!) })
         if (custom?.status !== 'approved') throw notFound('Item')
         if (custom.visibility === 'private') throw notFound('Item')
-        price = custom.price
       } else throw notFound('Item')
 
       const owner = giftTo ?? me.id
@@ -411,55 +398,16 @@ export async function coinRoutes(app: App, ctx: AppContext) {
           throw notFound('Person')
       }
 
-      // Shop items (and student items on the Stock Market) cost more the more people hold.
-      const orgId = await orgOf(ctx.db, me.id)
-      const market = orgId ? await listed(ctx.db, orgId, itemId) : null
-      const base = price
-
       await ctx.db.transaction(async (tx) => {
         const has = await tx.query.userItems.findFirst({
           where: and(eq(userItems.userId, owner), eq(userItems.itemId, itemId)),
         })
         if (has) throw conflict(giftTo ? 'They already have this one.' : 'You already own this.')
-        const supply = market && orgId ? await lockSupply(tx, orgId, itemId) : 0
-        if (market) price = buyPrice(market.base, supply)
-        const [u] = await tx
-          .select({ coins: users.coins })
-          .from(users)
-          .where(eq(users.id, me.id))
-          .for('update')
-        if (!u || u.coins < price)
-          throw badRequest(`You need ${price - (u?.coins ?? 0)} more Wicky Coins for this.`)
-        await changeCoins(tx, me.id, -price, giftTo ? 'gift_item' : 'purchase', itemId)
         const serial = custom ? await takeCopy(tx, custom.id) : null
         await tx
           .insert(userItems)
           .values({ userId: owner, itemId, giftedBy: giftTo ? me.id : null, serial })
-        if (market && orgId) await setSupply(tx, orgId, itemId, supply + 1, market.base)
-        // Buying for yourself puts it on straight away.
         if (!giftTo) await tx.update(users).set(equipFor(itemId, custom)).where(eq(users.id, me.id))
-        // The student who made it earns most of the price.
-        // Built-in items a student designed pay them like their own cosmetics.
-        const makerEmail = builtinMakers()[itemId]
-        if (makerEmail) {
-          const maker = await tx.query.users.findFirst({
-            where: sql`lower(${users.email}) = ${makerEmail}`,
-            columns: { id: true },
-          })
-          if (maker && maker.id !== me.id)
-            await changeCoins(tx, maker.id, Math.floor(base * CREATOR_SHARE), 'sale', itemId)
-        }
-        if (custom) {
-          if (custom.creatorId !== me.id)
-            await changeCoins(
-              tx,
-              custom.creatorId,
-              // On the Stock Market the maker gets their own price; the rise is for investors.
-              Math.floor((market ? base : price) * CREATOR_SHARE),
-              'sale',
-              itemId,
-            )
-        }
       })
       return loadWallet(ctx, me.id)
     },
@@ -547,14 +495,14 @@ export async function coinRoutes(app: App, ctx: AppContext) {
           where: and(eq(userItems.userId, me.id), eq(userItems.itemId, itemId)),
         })
         const m = CUSTOM.exec(itemId)
-        const ok =
-          owned &&
-          (themeById(itemId) ||
-            (m &&
-              (await ctx.db.query.cosmetics.findFirst({
-                where: and(eq(cosmetics.id, m[1]!), eq(cosmetics.kind, 'theme')),
-                columns: { id: true },
-              }))))
+        const custom = m
+          ? await ctx.db.query.cosmetics.findFirst({
+              where: and(eq(cosmetics.id, m[1]!), eq(cosmetics.kind, 'theme')),
+              columns: { creatorId: true, status: true },
+            })
+          : undefined
+        const mine = custom?.creatorId === me.id && custom.status !== 'rejected'
+        const ok = (owned && (themeById(itemId) || custom)) || mine
         if (!ok) throw badRequest("You don't own that theme.")
       }
       await ctx.db.update(users).set({ appTheme: itemId }).where(eq(users.id, me.id))
@@ -616,7 +564,7 @@ export async function coinRoutes(app: App, ctx: AppContext) {
         body: z.object({
           name: z.string().trim().min(2).max(40),
           description: z.string().trim().max(140).default(''),
-          price: z.number().int().min(COSMETIC_PRICE.min).max(COSMETIC_PRICE.max),
+          price: z.number().int().optional(),
           kind: z
             .enum(['decoration', 'theme', 'effect', 'plate', ...SPEC_KINDS])
             .default('decoration'),
@@ -650,9 +598,15 @@ export async function coinRoutes(app: App, ctx: AppContext) {
       }
       const css = isTheme ? sanitizeThemeCss(b.css ?? '').css : flairCss
       if (isTheme && !css) throw badRequest('Write some CSS for your theme.')
-      const isImage = b.kind === 'effect' || b.kind === 'plate'
+      const effectSpec =
+        b.kind === 'effect' && b.spec !== undefined
+          ? await checkEffectSpec(ctx, scope.userId, b.spec)
+          : null
+      const isImage = (b.kind === 'effect' && !effectSpec) || b.kind === 'plate'
       if (isImage && !b.frameFileId) throw badRequest('Add an image.')
-      const spec = isSpecKind(b.kind) ? await checkSpec(ctx, scope.userId, b.kind, b.spec) : null
+      const spec = isSpecKind(b.kind)
+        ? await checkSpec(ctx, scope.userId, b.kind, b.spec)
+        : effectSpec
       if (b.kind === 'decoration' && !b.frameFileId && !b.stickerFileId)
         throw badRequest('Add a frame image, a sticker image, or both.')
       if (censorText(b.name).hits || censorText(b.description).hits)
@@ -709,7 +663,7 @@ export async function coinRoutes(app: App, ctx: AppContext) {
           creatorId: scope.userId,
           name: b.name,
           description: b.description,
-          price: b.price,
+          price: 0,
           kind: b.kind,
           css,
           live,
@@ -719,8 +673,7 @@ export async function coinRoutes(app: App, ctx: AppContext) {
           stickerPosition: b.stickerPosition,
           visibility: b.visibility,
           stock: b.stock,
-          // Limited and private items have their own rules, so they stay off the Stock Market.
-          dynamic: b.dynamic && b.visibility === 'public' && b.stock == null,
+          dynamic: false,
         })
         .returning()
       const me = await ctx.db.query.users.findFirst({
@@ -728,6 +681,95 @@ export async function coinRoutes(app: App, ctx: AppContext) {
         columns: { id: true, name: true, displayName: true },
       })
       return reply.code(201).send(serializeCosmetic(row!, me!))
+    },
+  )
+
+  app.post(
+    '/api/orgs/:orgId/cosmetics/themes/bulk',
+    {
+      schema: {
+        params: orgParams,
+        body: z.object({
+          themes: z
+            .array(
+              z.object({
+                name: z.string().trim().min(2).max(40),
+                css: z.string().max(MAX_THEME_CSS),
+              }),
+            )
+            .min(1)
+            .max(30),
+          visibility: z.enum(['public', 'private']).default('public'),
+        }),
+      },
+      config: { rateLimit: { max: 5, timeWindow: '1 minute' } },
+    },
+    async (req, reply) => {
+      const scope = await requireOrg(ctx, req, req.params.orgId)
+      const teacher = scope.role === 'owner' || scope.role === 'admin'
+      const failed: { name: string; error: string }[] = []
+      const ok: { name: string; css: string }[] = []
+      for (const t of req.body.themes) {
+        const css = sanitizeThemeCss(t.css).css
+        if (!css) failed.push({ name: t.name, error: 'No CSS left after cleaning it.' })
+        else if (censorText(t.name).hits || censorText(css).hits)
+          failed.push({ name: t.name, error: 'Keep it school-friendly.' })
+        else if (cssImageIds(css).length)
+          failed.push({ name: t.name, error: 'Themes with pictures go thru the normal form.' })
+        else ok.push({ name: t.name, css })
+      }
+      if (!teacher && ok.length) {
+        const [{ pending } = { pending: 0 }] = await ctx.db
+          .select({ pending: sql<number>`count(*)::int` })
+          .from(cosmetics)
+          .where(and(eq(cosmetics.creatorId, scope.userId), eq(cosmetics.status, 'pending')))
+        const room = Math.max(0, 5 - pending)
+        for (const t of ok.splice(room))
+          failed.push({ name: t.name, error: 'You already have 5 waiting for review.' })
+      }
+      const now = new Date()
+      const rows = ok.length
+        ? await ctx.db.transaction(async (tx) => {
+            const made = await tx
+              .insert(cosmetics)
+              .values(
+                ok.map((t) => ({
+                  orgId: scope.orgId,
+                  creatorId: scope.userId,
+                  name: t.name,
+                  description: '',
+                  price: 0,
+                  kind: 'theme' as const,
+                  css: t.css,
+                  visibility: req.body.visibility,
+                  dynamic: false,
+                  ...(teacher && {
+                    status: 'approved' as const,
+                    reviewedBy: scope.userId,
+                    reviewedAt: now,
+                  }),
+                })),
+              )
+              .returning({ id: cosmetics.id, name: cosmetics.name })
+            if (teacher)
+              await tx
+                .insert(userItems)
+                .values(made.map((m) => ({ userId: scope.userId, itemId: `u:${m.id}` })))
+                .onConflictDoNothing()
+            return made
+          })
+        : []
+      if (teacher && rows.length)
+        await audit(ctx.db, {
+          orgId: scope.orgId,
+          actorId: scope.userId,
+          action: 'cosmetic.approved',
+          targetType: 'cosmetic',
+          targetId: rows[0]!.id,
+          metadata: { bulk: rows.map((r) => r.name) },
+          ip: req.ip,
+        })
+      return reply.code(201).send({ created: rows, approved: teacher, failed })
     },
   )
 
@@ -880,7 +922,7 @@ export async function coinRoutes(app: App, ctx: AppContext) {
       if (c.creatorId !== scope.userId)
         throw forbidden('Only the person who made it can give copies.')
       if (c.visibility !== 'private')
-        throw badRequest('This one is sold in the Shop. Gift it from there instead.')
+        throw badRequest('This one is in the Shop. Gift it from there instead.')
       if (c.status !== 'approved') throw badRequest('A teacher needs to approve it first.')
       const to = req.body.to
       if (to === scope.userId) throw badRequest('You already have it.')
@@ -903,102 +945,6 @@ export async function coinRoutes(app: App, ctx: AppContext) {
         await tx.insert(userItems).values({ userId: to, itemId, giftedBy: scope.userId, serial })
       })
       return { ok: true }
-    },
-  )
-
-  /** Students send some of their own coins to someone. */
-  app.post(
-    '/api/orgs/:orgId/members/:id/send-coins',
-    {
-      schema: {
-        params: orgIdParams,
-        body: z.object({
-          amount: z.number().int().min(1).max(COIN_GIFT.max),
-          note: z.string().trim().max(80).optional(),
-        }),
-      },
-      config: { rateLimit: { max: 20, timeWindow: '1 minute' } },
-    },
-    async (req) => {
-      const scope = await requireOrg(ctx, req, req.params.orgId)
-      const to = req.params.id
-      if (to === scope.userId) throw badRequest("You can't send coins to yourself.")
-      const target = await ctx.db
-        .select({ id: users.id, isBot: users.isBot })
-        .from(orgMemberships)
-        .innerJoin(users, eq(users.id, orgMemberships.userId))
-        .where(
-          and(
-            eq(orgMemberships.orgId, scope.orgId),
-            eq(orgMemberships.userId, to),
-            isNull(orgMemberships.deactivatedAt),
-          ),
-        )
-      if (!target[0] || target[0].isBot) throw notFound('Person')
-      const { amount } = req.body
-      const note = req.body.note ? censorText(req.body.note).text : null
-      await ctx.db.transaction(async (tx) => {
-        const [u] = await tx
-          .select({ coins: users.coins })
-          .from(users)
-          .where(eq(users.id, scope.userId))
-          .for('update')
-        if (!u || u.coins < amount) throw badRequest("You don't have that many coins.")
-        const sent = await coinsSentToday(ctx, scope.userId)
-        if (sent + amount > COIN_GIFT.dailyMax)
-          throw badRequest(
-            `You can send up to ${COIN_GIFT.dailyMax} coins a day. ${Math.max(0, COIN_GIFT.dailyMax - sent)} left today.`,
-          )
-        await changeCoins(tx, scope.userId, -amount, 'coins_sent', to)
-        await changeCoins(
-          tx,
-          to,
-          amount,
-          'coins_received',
-          note ? `${scope.userId}|${note}` : scope.userId,
-        )
-      })
-      return loadWallet(ctx, scope.userId)
-    },
-  )
-
-  /** Teachers (org admins) reward someone with coins. */
-  app.post(
-    '/api/orgs/:orgId/members/:id/coins',
-    {
-      schema: {
-        params: orgIdParams,
-        body: z.object({
-          amount: z.number().int().min(1).max(10_000),
-          note: z.string().trim().max(120).optional(),
-        }),
-      },
-    },
-    async (req) => {
-      const scope = await requireOrg(ctx, req, req.params.orgId)
-      authorize(scope, 'audit.read')
-      const member = await ctx.db.query.orgMemberships.findFirst({
-        where: and(eq(orgMemberships.orgId, scope.orgId), eq(orgMemberships.userId, req.params.id)),
-        columns: { id: true },
-      })
-      if (!member) throw notFound('Member')
-      const coins = await changeCoins(
-        ctx.db,
-        req.params.id,
-        req.body.amount,
-        'gift',
-        req.body.note ?? null,
-      )
-      await audit(ctx.db, {
-        orgId: scope.orgId,
-        actorId: scope.userId,
-        action: 'coins.gifted',
-        targetType: 'user',
-        targetId: req.params.id,
-        metadata: { amount: req.body.amount, note: req.body.note ?? null },
-        ip: req.ip,
-      })
-      return { coins }
     },
   )
 }
